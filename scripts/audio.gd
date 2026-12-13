@@ -34,6 +34,8 @@ var _sfx_players: Array[AudioStreamPlayer] = []
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	# Quit through quit_game() so audio is released before the engine shuts down.
+	get_tree().auto_accept_quit = false
 	_music_player = AudioStreamPlayer.new()
 	_music_player.volume_db = MUSIC_DB
 	add_child(_music_player)
@@ -91,6 +93,24 @@ func toggle_mute() -> void:
 
 func _apply_mute() -> void:
 	AudioServer.set_bus_mute(AudioServer.get_bus_index("Master"), muted)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		quit_game()
+
+
+## Stop all sound, give the audio server a moment to let go of it, then quit.
+## Quitting while music plays makes Godot warn about leaked audio objects.
+func quit_game() -> void:
+	_music_player.stop()
+	_music_player.stream = null
+	for player in _sfx_players:
+		player.stop()
+		player.stream = null
+	current_music = ""
+	await get_tree().create_timer(0.1).timeout
+	get_tree().quit()
 
 
 func _exit_tree() -> void:

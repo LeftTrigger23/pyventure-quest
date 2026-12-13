@@ -79,8 +79,9 @@ during dialogue, and long text on different screen sizes.
 godot --path ~/Projects/PyventureQuest res://tests/stage1_edges.tscn
 ```
 
-Known: Godot prints a "resources still in use at exit" warning when the game
-quits while music is playing. It does not affect play.
+`tests/quit_check.tscn` closes the game while music plays and should print no
+"leaked" or "still in use" warnings. (The test runners above quit directly,
+so they may still print that warning; it does not affect play.)
 
 ## Export
 `export_presets.cfg` has presets for macOS, and for Windows, Android and iOS

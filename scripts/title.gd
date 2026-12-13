@@ -54,7 +54,7 @@ func _ready() -> void:
 	_menu.add_child(credits_button)
 	if OS.has_feature("pc"):
 		var quit_button := _button("Quit")
-		quit_button.pressed.connect(func(): get_tree().quit())
+		quit_button.pressed.connect(Audio.quit_game)
 		_menu.add_child(quit_button)
 
 	_credits = _label(CREDITS, 6, Color("fff1e8"))

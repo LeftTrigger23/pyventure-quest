@@ -31,19 +31,30 @@ Every stage will end with an optional test and have optional, harder topics:
 [docs/stage-1-plan.md](docs/stage-1-plan.md). Progress saves automatically;
 choose **Continue** on the title screen to pick up where you left off.
 
-## Play the Mac app
-Build it (see Export below), then unzip `build/macos/PyventureQuest.zip` and
-open **Pyventure Quest.app**. The app isn't notarized (that needs a paid
-Apple developer account), so the first time, right-click it and choose
-**Open**, then **Open** again.
+## Play on a Mac
+1. Download **PyventureQuest-v0.1-macOS.zip** from the
+   [latest release](https://github.com/LeftTrigger23/pyventure-quest/releases/latest).
+2. Double-click the zip to unzip it, and move **Pyventure Quest.app** to
+   Applications if you like.
+3. Open the app. The first time, macOS blocks it because the app isn't
+   notarized (that needs a paid Apple developer account). Click **Done**.
+4. Open **System Settings → Privacy & Security**, scroll down, click
+   **Open Anyway** next to the message about Pyventure Quest, and confirm.
 
-## Run from Godot
+After that, it opens normally. Works on Apple Silicon and Intel Macs.
+
+## Run from source (for developers)
 You need Godot 4.8 (`brew install --cask godot`).
 
 ```bash
-godot --path ~/Projects/PyventureQuest
+git clone https://github.com/LeftTrigger23/pyventure-quest.git
 ```
 
+```bash
+godot --path pyventure-quest
+```
+
+The first start takes a little longer while Godot imports the art and sound.
 Or open Godot, choose **Import**, pick this folder's `project.godot`, and press **F5**.
 
 ### Controls

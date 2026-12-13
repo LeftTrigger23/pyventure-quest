@@ -159,11 +159,10 @@ func _build_hud() -> void:
 	var credit := help.duplicate() as Label
 	credit.text = "Art: Lanea Zimmerman, CC-BY 4.0"
 	credit.add_theme_font_size_override("font_size", 5)
-	credit.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	credit.offset_left = 4
-	credit.offset_top = -10
-	credit.offset_bottom = -2
-	credit.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	credit.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	credit.offset_right = -4
+	credit.offset_top = 3
+	credit.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	hud.add_child(credit)
 
 	_talk_button = Button.new()

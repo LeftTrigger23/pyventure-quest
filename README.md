@@ -44,6 +44,15 @@ answer and then the right one, and saves screenshots to
 godot --path ~/AndroidStudioProjects/TrailStation_Godot res://tests/playthrough.tscn
 ```
 
+`tests/edge_cases.tscn` checks collisions, talking out of range, movement
+locked during dialogue, the touch Talk button, and that the dialogue fits
+desktop, phone and tablet screens. It prints PASS/FAIL for each check and exits
+with code 1 if any fail. Keep the mouse off the test window while it runs.
+
+```bash
+godot --path ~/AndroidStudioProjects/TrailStation_Godot res://tests/edge_cases.tscn
+```
+
 ## Export (macOS, Windows, Android, iOS)
 `export_presets.cfg` has presets for all four platforms. Builds go to `build/`,
 which git ignores. Before the first export:

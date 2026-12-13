@@ -41,7 +41,7 @@ Apple developer account), so the first time, right-click it and choose
 You need Godot 4.8 (`brew install --cask godot`).
 
 ```bash
-godot --path ~/AndroidStudioProjects/PyventureQuest
+godot --path ~/Projects/PyventureQuest
 ```
 
 Or open Godot, choose **Import**, pick this folder's `project.godot`, and press **F5**.
@@ -66,7 +66,7 @@ Keep the mouse off the test window while it runs. Note: the test deletes the
 current save.
 
 ```bash
-godot --path ~/AndroidStudioProjects/PyventureQuest res://tests/stage1_tour.tscn
+godot --path ~/Projects/PyventureQuest res://tests/stage1_tour.tscn
 ```
 
 `tests/stage1_edges.tscn` checks the paths the tour skips: the locked door,
@@ -76,7 +76,7 @@ loading and a damaged save, mute, the touch Talk button, movement locked
 during dialogue, and long text on different screen sizes.
 
 ```bash
-godot --path ~/AndroidStudioProjects/PyventureQuest res://tests/stage1_edges.tscn
+godot --path ~/Projects/PyventureQuest res://tests/stage1_edges.tscn
 ```
 
 Known: Godot prints a "resources still in use at exit" warning when the game
@@ -87,7 +87,7 @@ quits while music is playing. It does not affect play.
 (coming soon). Builds go to `build/`, which git ignores. To build the Mac app:
 
 ```bash
-godot --headless --path ~/AndroidStudioProjects/PyventureQuest --export-release macOS build/macos/PyventureQuest.zip
+godot --headless --path ~/Projects/PyventureQuest --export-release macOS build/macos/PyventureQuest.zip
 ```
 
 Before the first export:

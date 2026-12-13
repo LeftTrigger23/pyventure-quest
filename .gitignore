@@ -1,0 +1,20 @@
+# Godot caches and imports
+.godot/
+*.import.tmp
+# Exported builds
+build/
+export/
+*.apk
+*.aab
+*.ipa
+*.dmg
+*.exe
+*.pck
+# Credentials and signing
+export_credentials.cfg
+*.keystore
+*.jks
+*.p12
+*.mobileprovision
+.env
+.DS_Store

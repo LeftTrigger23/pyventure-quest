@@ -69,6 +69,19 @@ current save.
 godot --path ~/AndroidStudioProjects/PyventureQuest res://tests/stage1_tour.tscn
 ```
 
+`tests/stage1_edges.tscn` checks the paths the tour skips: the locked door,
+wrong answers and hints, Hex before the exhibits, saying no to Byte, failing
+and then passing the test (which opens the door without the lessons), saving,
+loading and a damaged save, mute, the touch Talk button, movement locked
+during dialogue, and long text on different screen sizes.
+
+```bash
+godot --path ~/AndroidStudioProjects/PyventureQuest res://tests/stage1_edges.tscn
+```
+
+Known: Godot prints a "resources still in use at exit" warning when the game
+quits while music is playing. It does not affect play.
+
 ## Export
 `export_presets.cfg` has presets for macOS, and for Windows, Android and iOS
 (coming soon). Builds go to `build/`, which git ignores. To build the Mac app:

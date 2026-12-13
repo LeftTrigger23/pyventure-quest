@@ -68,7 +68,8 @@ func _load_level(id: String, cell: Vector2i) -> void:
 	level.build(data)
 	for thing in level.things.values():
 		thing.player_nearby_changed.connect(_on_nearby)
-	if cell.x < 0:
+	var bounds := Rect2i(Vector2i(1, 1), Vector2i(data["layout"][0].length() - 2, data["layout"].size() - 2))
+	if not bounds.has_point(cell):
 		cell = data["spawn"]
 	player.global_position = level.cell_to_feet(cell)
 	player.face("down")

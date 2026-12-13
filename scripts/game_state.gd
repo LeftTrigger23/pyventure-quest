@@ -65,16 +65,22 @@ func load_game() -> bool:
 	if not has_save():
 		return false
 	var text := FileAccess.get_file_as_string(SAVE_PATH)
-	var data = JSON.parse_string(text)
+	var json := JSON.new()
+	var data = json.data if json.parse(text) == OK else null
 	if typeof(data) != TYPE_DICTIONARY:
 		push_warning("Save file is damaged; starting a new game.")
 		return false
-	done = {}
-	for id in data.get("done", []):
-		done[str(id)] = true
 	level_id = str(data.get("level", "archive"))
-	var spawn: Array = data.get("spawn", [-1, -1])
-	spawn_cell = Vector2i(int(spawn[0]), int(spawn[1])) if spawn.size() == 2 else Vector2i(-1, -1)
+	var spawn = data.get("spawn", [])
+	spawn_cell = Vector2i(-1, -1)
+	if typeof(spawn) == TYPE_ARRAY and spawn.size() == 2 \
+			and typeof(spawn[0]) == TYPE_FLOAT and typeof(spawn[1]) == TYPE_FLOAT:
+		spawn_cell = Vector2i(int(spawn[0]), int(spawn[1]))
+	var raw_done = data.get("done", [])
+	done = {}
+	if typeof(raw_done) == TYPE_ARRAY:
+		for id in raw_done:
+			done[str(id)] = true
 	progress_changed.emit()
 	return true
 

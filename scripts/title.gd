@@ -90,11 +90,11 @@ func _start(is_new: bool) -> void:
 	get_tree().change_scene_to_file("res://scenes/main.tscn")
 
 
-func _show_credits(show: bool) -> void:
+func _show_credits(on: bool) -> void:
 	Audio.play("select")
-	_credits.visible = show
-	_menu.visible = not show
-	if not show:
+	_credits.visible = on
+	_menu.visible = not on
+	if not on:
 		_menu.get_child(0).grab_focus()
 
 

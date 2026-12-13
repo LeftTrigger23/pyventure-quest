@@ -53,20 +53,23 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		toggle_mute()
 
 
-func play_music(name: String) -> void:
-	if name == current_music:
+func play_music(track: String) -> void:
+	if track == current_music or not MUSIC.has(track):
 		return
-	current_music = name
-	var stream: AudioStream = load(MUSIC[name])
+	current_music = track
+	var stream: AudioStream = load(MUSIC[track])
 	if stream is AudioStreamOggVorbis:
 		stream.loop = true
 	_music_player.stream = stream
 	_music_player.play()
 
 
-func play(name: String) -> void:
-	played.append(name)
-	var stream: AudioStream = load(SFX[name])
+func play(sound: String) -> void:
+	if not SFX.has(sound):
+		push_warning("Unknown sound: " + sound)
+		return
+	played.append(sound)
+	var stream: AudioStream = load(SFX[sound])
 	for player in _sfx_players:
 		if not player.playing:
 			player.stream = stream

@@ -1,12 +1,7 @@
 extends Node2D
-## Sets up controls, the camera, the on-screen "Talk" button, the terminal and
-## the beacon, and connects the NPC to the dialogue box.
-
-const TILES_TEXTURE := preload("res://assets/art/tiny16/basictiles.png")
-const TERMINAL_TILE := Vector2i(3, 8)   # wooden sign used as the station terminal
-const BEACON_TILE := Vector2i(4, 7)     # torch used as the beacon
-const TERMINAL_CELL := Vector2i(21, 7)
-const BEACON_CELL := Vector2i(22, 7)
+## The game screen: loads a level, places the player, sends conversations to
+## the stage content (Stage1, TrailStation), and shows the HUD.
+## Esc saves and goes back to the title screen.
 
 const KEYS := {
 	"move_left": [KEY_LEFT, KEY_A],
@@ -15,116 +10,260 @@ const KEYS := {
 	"move_down": [KEY_DOWN, KEY_S],
 	"interact": [KEY_E, KEY_SPACE, KEY_ENTER],
 }
+## Where the player arrives when walking through a door into a level.
+const ARRIVALS := {
+	"archive": Vector2i(28, 11),
+	"trail_station": Vector2i(1, 7),
+}
 
-var _nearby_npc = null
+## Set by the title screen before the scene starts.
+static var start_new_game := false
+
+var _nearby: Array = []
+var _busy := false
 var _dialogue_closed_at := -1000
 
-@onready var world = $World
-@onready var player = $World/Player
+@onready var level = $Level
+@onready var player = $Level/Player
 @onready var dialogue = $Dialogue
 
 var _talk_button: Button
-var _beacon: Sprite2D
+var _title_label: Label
+var _progress_label: Label
+var _mute_button: Button
+var _fade: ColorRect
 var _beacon_light: PointLight2D
 
 
 func _ready() -> void:
 	_add_input_actions()
-	_setup_camera()
-	_add_prop(TERMINAL_TILE, TERMINAL_CELL, "Terminal")
-	_beacon = _add_prop(BEACON_TILE, BEACON_CELL, "Beacon")
-	_beacon.modulate = Color(0.35, 0.35, 0.45)
 	_build_hud()
-	$World/Ada.player_nearby_changed.connect(_on_npc_nearby)
-	dialogue.closed.connect(_on_dialogue_closed)
-	dialogue.mission_completed.connect(_on_mission_completed)
+	dialogue.closed.connect(func(): _dialogue_closed_at = Time.get_ticks_msec())
+	Game.progress_changed.connect(_update_hud)
+	Audio.mute_changed.connect(func(_m): _update_hud())
+	_load_level(Game.level_id, Game.spawn_cell)
+	if start_new_game:
+		start_new_game = false
+		_busy = true
+		player.can_move = false
+		await Stage1.intro(self)
+		_finish_talk()
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("interact") and _can_talk():
+	if event.is_action_pressed("ui_cancel") and not _busy:
 		get_viewport().set_input_as_handled()
-		_start_talk()
+		_save_position()
+		get_tree().change_scene_to_file("res://scenes/title.tscn")
+	elif event.is_action_pressed("interact") and _can_talk():
+		get_viewport().set_input_as_handled()
+		_talk()
 
 
-func _can_talk() -> bool:
-	# Ignore the key press that just closed the dialogue.
-	return _nearby_npc != null and not dialogue.is_open() \
-		and Time.get_ticks_msec() - _dialogue_closed_at > 250
+# --- Levels -------------------------------------------------------------------
 
-
-func _start_talk() -> void:
-	player.can_move = false
-	_nearby_npc.face_toward(player.global_position)
-	_talk_button.hide()
-	dialogue.open_for(_nearby_npc)
-
-
-func _on_npc_nearby(npc, is_near: bool) -> void:
-	_nearby_npc = npc if is_near else null
-	_talk_button.visible = is_near and not dialogue.is_open()
-
-
-func _on_dialogue_closed() -> void:
-	_dialogue_closed_at = Time.get_ticks_msec()
-	player.can_move = true
-	_talk_button.visible = _nearby_npc != null
-
-
-func _on_mission_completed(mission_id: String) -> void:
-	if _nearby_npc != null and _nearby_npc.mission_id == mission_id:
-		_nearby_npc.mission_done = true
-	if mission_id == "beacon":
-		_beacon.modulate = Color.WHITE
-		_beacon_light.enabled = true
-
-
-func _add_input_actions() -> void:
-	for action in KEYS:
-		if not InputMap.has_action(action):
-			InputMap.add_action(action)
-		for key in KEYS[action]:
-			var event := InputEventKey.new()
-			event.physical_keycode = key
-			InputMap.action_add_event(action, event)
-
-
-func _setup_camera() -> void:
+func _load_level(id: String, cell: Vector2i) -> void:
+	var data: Dictionary = Levels.ALL.get(id, Levels.ARCHIVE)
+	_nearby.clear()
+	level.build(data)
+	for thing in level.things.values():
+		thing.player_nearby_changed.connect(_on_nearby)
+	if cell.x < 0:
+		cell = data["spawn"]
+	player.global_position = level.cell_to_feet(cell)
+	player.face("down")
 	var camera: Camera2D = player.get_node("Camera")
-	var size: Vector2i = world.pixel_size()
+	var size: Vector2i = level.pixel_size()
 	camera.limit_left = 0
 	camera.limit_top = 0
 	camera.limit_right = size.x
 	camera.limit_bottom = size.y
+	camera.reset_smoothing()
+	Game.level_id = data["id"]
+	Audio.play_music(data["music"])
+	refresh_doors()
+	refresh_props()
+	_update_hud()
 
 
-## A one-tile prop that blocks movement, cut from basictiles.png.
-func _add_prop(tile: Vector2i, cell: Vector2i, prop_name: String) -> Sprite2D:
-	var body := StaticBody2D.new()
-	body.name = prop_name
-	body.position = Vector2(cell * 16) + Vector2(8, 14)
-	var shape := CollisionShape2D.new()
-	var rect := RectangleShape2D.new()
-	rect.size = Vector2(12, 6)
-	shape.shape = rect
-	shape.position = Vector2(0, -2)
-	body.add_child(shape)
-	var sprite := Sprite2D.new()
-	sprite.texture = TILES_TEXTURE
-	sprite.region_enabled = true
-	sprite.region_rect = Rect2(Vector2(tile * 16), Vector2(16, 16))
-	sprite.position = Vector2(0, -6)
-	body.add_child(sprite)
-	if prop_name == "Beacon":
+## Walk through a door: fade out, switch level, fade in, save.
+func go_to_level(id: String) -> void:
+	Audio.play("door")
+	var tween := create_tween()
+	tween.tween_property(_fade, "color:a", 1.0, 0.25)
+	await tween.finished
+	_load_level(id, ARRIVALS[id])
+	_save_position()
+	tween = create_tween()
+	tween.tween_property(_fade, "color:a", 0.0, 0.25)
+	await tween.finished
+
+
+func refresh_doors() -> void:
+	if Game.level_id == "archive":
+		level.set_door_open(Vector2i(29, 11), Stage1.door_open())
+
+
+func refresh_props() -> void:
+	if not level.things.has("beacon"):
+		return
+	var beacon = level.things["beacon"]
+	var lit := Game.is_done("beacon")
+	beacon.sprite.modulate = Color.WHITE if lit else Color(0.35, 0.35, 0.45)
+	if _beacon_light == null or not is_instance_valid(_beacon_light):
 		_beacon_light = PointLight2D.new()
 		_beacon_light.texture = _glow_texture()
 		_beacon_light.color = Color("ffa300")
 		_beacon_light.energy = 0.6
 		_beacon_light.texture_scale = 0.9
 		_beacon_light.position = Vector2(0, -10)
-		_beacon_light.enabled = false
-		body.add_child(_beacon_light)
-	world.add_child(body)
-	return sprite
+		beacon.add_child(_beacon_light)
+	_beacon_light.enabled = lit
+
+
+func _save_position() -> void:
+	Game.spawn_cell = Vector2i(player.global_position / 16.0)
+	Game.save_game()
+
+
+# --- Talking ------------------------------------------------------------------
+
+func _on_nearby(thing, is_near: bool) -> void:
+	if is_near and not thing in _nearby:
+		_nearby.append(thing)
+	elif not is_near:
+		_nearby.erase(thing)
+	_update_talk_button()
+
+
+func _closest():
+	var best = null
+	for thing in _nearby:
+		if is_instance_valid(thing) and (best == null or
+				thing.global_position.distance_to(player.global_position) < best.global_position.distance_to(player.global_position)):
+			best = thing
+	return best
+
+
+func _can_talk() -> bool:
+	return not _busy and _closest() != null and Time.get_ticks_msec() - _dialogue_closed_at > 250
+
+
+func _talk() -> void:
+	var thing = _closest()
+	_busy = true
+	player.can_move = false
+	_talk_button.hide()
+	thing.face_toward(player.global_position)
+	if Game.level_id == "archive":
+		await Stage1.talk(thing.id, self)
+	else:
+		await TrailStation.talk(thing.id, self)
+	refresh_doors()
+	_finish_talk()
+
+
+func _finish_talk() -> void:
+	_busy = false
+	player.can_move = true
+	_dialogue_closed_at = Time.get_ticks_msec()
+	_save_position()
+	_update_talk_button()
+
+
+func _update_talk_button() -> void:
+	var thing = _closest()
+	_talk_button.visible = thing != null and not _busy
+	if thing != null:
+		var verb := "Open" if thing.is_door else ("Read" if thing.sprite is Sprite2D else "Talk")
+		_talk_button.text = verb + " (E)"
+
+
+# --- HUD ----------------------------------------------------------------------
+
+func _update_hud() -> void:
+	var data: Dictionary = Levels.ALL.get(Game.level_id, Levels.ARCHIVE)
+	_title_label.text = data["title"]
+	var parts := []
+	if Game.level_id == "archive":
+		parts.append("Lessons %d/4" % Stage1.lessons_done())
+	if Game.is_done(Stage1.TEST_ID):
+		parts.append("Badge ✓")
+	if Game.is_done(Stage1.OPTIONAL_ID):
+		parts.append("★ Binary")
+	_progress_label.text = "   ".join(parts)
+	_mute_button.text = "Sound: off" if Audio.muted else "Sound: on"
+
+
+func _build_hud() -> void:
+	var hud := CanvasLayer.new()
+	hud.layer = 5
+	add_child(hud)
+
+	_title_label = _hud_label(7)
+	_title_label.position = Vector2(4, 2)
+	hud.add_child(_title_label)
+
+	_progress_label = _hud_label(7)
+	_progress_label.position = Vector2(4, 12)
+	hud.add_child(_progress_label)
+
+	_mute_button = _hud_button("Sound: on")
+	_mute_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_mute_button.offset_left = -50
+	_mute_button.offset_right = -4
+	_mute_button.offset_top = 2
+	_mute_button.offset_bottom = 12
+	_mute_button.add_theme_font_size_override("font_size", 6)
+	_mute_button.pressed.connect(Audio.toggle_mute)
+	hud.add_child(_mute_button)
+
+	_talk_button = _hud_button("Talk (E)")
+	_talk_button.custom_minimum_size = Vector2(44, 18)
+	_talk_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	_talk_button.offset_left = -52
+	_talk_button.offset_top = -24
+	_talk_button.offset_right = -6
+	_talk_button.offset_bottom = -6
+	_talk_button.pressed.connect(func(): if _can_talk(): _talk())
+	_talk_button.hide()
+	hud.add_child(_talk_button)
+
+	var fade_layer := CanvasLayer.new()
+	fade_layer.layer = 20
+	add_child(fade_layer)
+	_fade = ColorRect.new()
+	_fade.color = Color(0, 0, 0, 0)
+	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	fade_layer.add_child(_fade)
+
+
+func _hud_label(size: int) -> Label:
+	var label := Label.new()
+	label.add_theme_font_size_override("font_size", size)
+	label.add_theme_color_override("font_color", Color("fff1e8"))
+	label.add_theme_color_override("font_outline_color", Color("000000"))
+	label.add_theme_constant_override("outline_size", 2)
+	return label
+
+
+func _hud_button(text: String) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.focus_mode = Control.FOCUS_NONE
+	button.add_theme_font_size_override("font_size", 8)
+	return button
+
+
+func _add_input_actions() -> void:
+	for action in KEYS:
+		if not InputMap.has_action(action):
+			InputMap.add_action(action)
+			for key in KEYS[action]:
+				var event := InputEventKey.new()
+				event.physical_keycode = key
+				InputMap.action_add_event(action, event)
 
 
 func _glow_texture() -> GradientTexture2D:
@@ -139,42 +278,3 @@ func _glow_texture() -> GradientTexture2D:
 	tex.width = 64
 	tex.height = 64
 	return tex
-
-
-func _build_hud() -> void:
-	var hud := CanvasLayer.new()
-	hud.layer = 5
-	add_child(hud)
-
-	var help := Label.new()
-	help.text = "Move: arrows / WASD / hold screen    Talk: E"
-	help.add_theme_font_size_override("font_size", 6)
-	help.add_theme_color_override("font_color", Color("fff1e8"))
-	help.add_theme_color_override("font_outline_color", Color("000000"))
-	help.add_theme_constant_override("outline_size", 2)
-	help.position = Vector2(4, 2)
-	hud.add_child(help)
-
-	# Visible credit required by the art license (CC-BY 4.0). See CREDITS.md.
-	var credit := help.duplicate() as Label
-	credit.text = "Art: Lanea Zimmerman, CC-BY 4.0"
-	credit.add_theme_font_size_override("font_size", 5)
-	credit.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	credit.offset_right = -4
-	credit.offset_top = 3
-	credit.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	hud.add_child(credit)
-
-	_talk_button = Button.new()
-	_talk_button.text = "Talk (E)"
-	_talk_button.add_theme_font_size_override("font_size", 8)
-	_talk_button.custom_minimum_size = Vector2(44, 18)
-	_talk_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	_talk_button.offset_left = -50
-	_talk_button.offset_top = -24
-	_talk_button.offset_right = -6
-	_talk_button.offset_bottom = -6
-	_talk_button.focus_mode = Control.FOCUS_NONE
-	_talk_button.pressed.connect(func(): if _can_talk(): _start_talk())
-	_talk_button.hide()
-	hud.add_child(_talk_button)

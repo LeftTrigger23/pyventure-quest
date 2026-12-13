@@ -16,7 +16,7 @@ var _facing := "down"
 
 
 func _ready() -> void:
-	sprite.sprite_frames = CharacterFrames.build(CharacterFrames.BOY)
+	CharacterFrames.apply_look(sprite, "player")
 	sprite.play("idle_down")
 
 

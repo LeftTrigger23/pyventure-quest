@@ -1,17 +1,24 @@
 extends CanvasLayer
-## Dialogue box for NPC conversations and Python challenges.
-## Flow: greeting -> question with two choices -> (wrong: hint, try again)
-## -> correct: concept recap with a Python example -> close.
-## Works with mouse/touch (buttons) and keyboard (1/2 to choose, Enter/Space to go on).
+## Dialogue box for conversations, lessons and challenges. Each call waits for
+## the player, so a conversation reads like a script:
+##
+##     dialogue.begin("Ram")
+##     await dialogue.say("Welcome to the Archive.")
+##     await dialogue.teach(question)                    # retries until right, then recap
+##     var right: bool = await dialogue.quiz(question)   # one try
+##     var yes: bool = await dialogue.confirm("Start?", "Yes", "Not now")
+##     dialogue.end()
+##
+## Mouse/touch: tap buttons. Keyboard: 1-3 pick a choice, Enter/Space continue.
+## A question is a Dictionary with "question", "choices" (2-3 strings),
+## "correct", "hint" and optionally "code", "concept", "explanation", "example",
+## and "plain": true for answers that are words rather than code.
 
 signal closed
-signal mission_completed(mission_id: String)
+signal _picked(value)
 
 const TEXT_SIZE := 8
 const CODE_FONT_NAMES := ["Menlo", "Consolas", "DejaVu Sans Mono", "Courier New", "monospace"]
-
-var _mission: Dictionary = {}
-var _after_continue: Callable
 
 var _panel: PanelContainer
 var _name_label: Label
@@ -23,6 +30,9 @@ var _code_label: Label
 var _choices: HBoxContainer
 var _continue_button: Button
 var _code_font: SystemFont
+var _waiting_for_choice := false
+## The question on screen (read by the automated tests).
+var current_question: Dictionary = {}
 
 
 func _ready() -> void:
@@ -37,84 +47,126 @@ func is_open() -> bool:
 	return _panel.visible
 
 
-## Talk to an NPC. If the NPC's mission is already done, just show the thanks line.
-func open_for(npc) -> void:
-	_name_label.text = npc.npc_name
-	if npc.mission_done:
-		_show_text(npc.thanks, _close)
-		return
-	_mission = Missions.get_mission(npc.mission_id)
-	_show_text(npc.greeting, _show_question)
-
-
-func _show_text(text: String, next: Callable) -> void:
+func begin(speaker: String) -> void:
+	_name_label.text = speaker
+	_name_label.visible = speaker != ""
 	_panel.show()
-	_text.text = text
-	_hint_box.hide()
-	_code_box.hide()
-	_clear_choices()
-	_choices.hide()
-	_after_continue = next
-	_continue_button.show()
-	_continue_button.grab_focus.call_deferred()
+	Audio.play("talk")
 
 
-func _show_question() -> void:
-	_text.text = _mission["question"]
-	_hint_box.hide()
-	_code_box.hide()
-	_continue_button.hide()
-	_clear_choices()
-	var answers := [_mission["correct"], _mission["wrong"]]
-	answers.shuffle()
-	for i in answers.size():
-		var answer: String = answers[i]
-		var button := _make_button("%d  %s" % [i + 1, answer], true)
-		button.pressed.connect(_on_answer.bind(answer))
-		_choices.add_child(button)
-	_choices.show()
-	_choices.get_child(0).grab_focus.call_deferred()
-
-
-func _on_answer(answer: String) -> void:
-	if answer == _mission["correct"]:
-		_show_recap()
-	else:
-		_hint_label.text = "Not quite! " + _mission["hint"]
-		_hint_box.show()
-
-
-func _show_recap() -> void:
-	_text.text = "Correct! %s\n%s: %s" % [_mission.get("success", ""), _mission["concept"], _mission["explanation"]]
-	_hint_box.hide()
-	_clear_choices()
-	_choices.hide()
-	_code_label.text = ">>> " + _mission["example"]
-	_code_box.show()
-	_after_continue = _close
-	_continue_button.show()
-	_continue_button.grab_focus.call_deferred()
-	mission_completed.emit(_mission["id"])
-
-
-func _close() -> void:
+func end() -> void:
 	_panel.hide()
 	closed.emit()
 
 
-func _on_continue() -> void:
-	_after_continue.call()
+## Show a page of text (and optional Python code); wait for Continue.
+func say(text: String, code := "") -> void:
+	_show_page(text, code)
+	Audio.play("text")
+	await _wait_continue()
+
+
+## Ask until the player picks the right answer; a wrong pick shows the hint.
+## Then show the recap with its Python example.
+func teach(q: Dictionary) -> void:
+	current_question = q
+	_show_page(q["question"], q.get("code", ""))
+	var answers := _shuffled(q)
+	while true:
+		var picked: String = await _ask(answers, not q.get("plain", false))
+		if picked == q["correct"]:
+			break
+		Audio.play("wrong")
+		_show_hint("Not quite! " + q["hint"])
+	Audio.play("correct")
+	var recap := "Correct!"
+	if q.has("explanation"):
+		recap += "\n%s: %s" % [q.get("concept", "Remember"), q["explanation"]]
+	_show_page(recap, q.get("example", ""))
+	await _wait_continue()
+
+
+## One try: returns true if right. Shows the hint after a wrong answer.
+func quiz(q: Dictionary, label := "") -> bool:
+	current_question = q
+	var prefix := label + "\n" if label != "" else ""
+	_show_page(prefix + q["question"], q.get("code", ""))
+	var picked: String = await _ask(_shuffled(q), not q.get("plain", false))
+	var right: bool = picked == q["correct"]
+	if right:
+		Audio.play("correct")
+		_show_page(prefix + "Correct!")
+	else:
+		Audio.play("wrong")
+		_show_page(prefix + "The answer was: " + q["correct"])
+		_show_hint(q["hint"])
+	await _wait_continue()
+	return right
+
+
+## Yes/no question. Returns true for yes.
+func confirm(text: String, yes_label := "Yes", no_label := "No") -> bool:
+	current_question = {"correct": yes_label}
+	_show_page(text)
+	Audio.play("text")
+	var picked: String = await _ask([yes_label, no_label], false)
+	return picked == yes_label
+
+
+# --- Internals ----------------------------------------------------------------
+
+func _show_page(text: String, code := "") -> void:
+	_text.text = text
+	_hint_box.hide()
+	_code_label.text = code
+	_code_box.visible = code != ""
+	_clear_choices()
+	_choices.hide()
+	_continue_button.hide()
+
+
+func _show_hint(text: String) -> void:
+	_hint_label.text = text
+	_hint_box.show()
+
+
+func _wait_continue() -> void:
+	_continue_button.show()
+	_continue_button.grab_focus.call_deferred()
+	await _picked
+
+
+func _ask(answers: Array, code_style := true) -> String:
+	_clear_choices()
+	for i in answers.size():
+		var answer: String = answers[i]
+		var button := _make_button("%d  %s" % [i + 1, answer], code_style)
+		button.pressed.connect(func(): _picked.emit(answer))
+		_choices.add_child(button)
+	_choices.show()
+	_choices.get_child(0).grab_focus.call_deferred()
+	_waiting_for_choice = true
+	var picked = await _picked
+	_waiting_for_choice = false
+	Audio.play("select")
+	return str(picked)
+
+
+func _shuffled(q: Dictionary) -> Array:
+	var answers: Array = q["choices"].duplicate()
+	answers.shuffle()
+	return answers
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not is_open() or not _choices.visible:
+	if not is_open() or not _waiting_for_choice:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var index := -1
-		if event.keycode == KEY_1 or event.keycode == KEY_KP_1:
-			index = 0
-		elif event.keycode == KEY_2 or event.keycode == KEY_KP_2:
-			index = 1
+		match event.physical_keycode:
+			KEY_1, KEY_KP_1: index = 0
+			KEY_2, KEY_KP_2: index = 1
+			KEY_3, KEY_KP_3: index = 2
 		if index >= 0 and index < _choices.get_child_count():
 			get_viewport().set_input_as_handled()
 			(_choices.get_child(index) as Button).pressed.emit()
@@ -126,7 +178,7 @@ func _clear_choices() -> void:
 		child.queue_free()
 
 
-# --- Building the box --------------------------------------------------------
+# --- Building the box ---------------------------------------------------------
 
 func _build() -> void:
 	_panel = PanelContainer.new()
@@ -170,7 +222,7 @@ func _build() -> void:
 
 	_continue_button = _make_button("Continue", false)
 	_continue_button.size_flags_horizontal = Control.SIZE_SHRINK_END
-	_continue_button.pressed.connect(_on_continue)
+	_continue_button.pressed.connect(func(): _picked.emit(""))
 	column.add_child(_continue_button)
 
 
@@ -187,9 +239,9 @@ func _make_button(text: String, code: bool) -> Button:
 	button.text = text
 	button.custom_minimum_size = Vector2(0, 16)
 	button.add_theme_font_size_override("font_size", TEXT_SIZE)
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if code:
 		button.add_theme_font_override("font", _code_font)
-		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.add_theme_stylebox_override("normal", _box(Color("29366f"), Color("c2c3c7")))
 	button.add_theme_stylebox_override("hover", _box(Color("3b5dc9"), Color("fff1e8")))
 	button.add_theme_stylebox_override("pressed", _box(Color("1d2b53"), Color("ffec27")))

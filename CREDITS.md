@@ -1,7 +1,7 @@
 # Credits
 
-All art in this game is hand-made pixel art from free, properly licensed packs.
-No AI-generated art is used.
+All art, music and sound in this game was made by people and comes from free,
+properly licensed packs. No AI-generated art or audio is used.
 
 ## Art
 
@@ -12,8 +12,39 @@ No AI-generated art is used.
 - **Attribution asked for by the author:** "Please credit Lanea Zimmerman." The author waived the anti-DRM clause of CC-BY 3.0.
 - **Files used, unchanged:**
   - `assets/art/tiny16/basictiles.png`: map tiles, the terminal sign and the beacon torch
-  - `assets/art/tiny16/characters.png`: the player and Ada, with walking animations
+  - `assets/art/tiny16/characters.png`: the player, Ada, Pip (the ghost) and Byte (the slime), with walking animations
+- **Changes:** Ram, Monty, Hex and Sudo are recoloured versions of the two people in
+  `characters.png`. The game swaps hair and clothing colours at run time
+  (`shaders/palette_swap.gdshader`); the PNG files themselves are unchanged.
 - **Downloaded:** 2026-12-12
+
+## Music
+
+### Chiptune Adventures (4 Chiptunes: Adventure)
+- **Author:** Juhani Junkala (SubspaceAudio)
+- **Source:** https://opengameart.org/content/4-chiptunes-adventure
+- **License:** CC0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- **Files used** (renamed, otherwise unchanged): `assets/audio/music/stage1.ogg`
+  (track 1, "Stage 1"), `stage2.ogg` (track 2, "Stage 2"), `title.ogg` (track 4, "Stage Select").
+  The author's notes are in `assets/audio/music/INFO-music.txt`.
+- **Downloaded:** 2026-12-12
+
+## Sound effects
+
+### The Essential Retro Video Game Sound Effects Collection [512 sounds]
+- **Author:** Juhani Junkala (SubspaceAudio)
+- **Source:** https://opengameart.org/content/512-sound-effects-8-bit-style
+- **License:** CC0 (https://creativecommons.org/publicdomain/zero/1.0/)
+- **Files used** (renamed, otherwise unchanged), in `assets/audio/sfx/`:
+  `text.wav` (sfx_menu_move1), `select.wav` (sfx_menu_select1),
+  `correct.wav` (sfx_sounds_powerup3), `wrong.wav` (sfx_sounds_error1),
+  `fanfare.wav` (sfx_sounds_fanfare1), `talk.wav` (sfx_sounds_interaction1),
+  `door.wav` (sfx_movement_dooropen1). The author's notes are in `INFO-sfx.txt`.
+- **Downloaded:** 2026-12-12
+
+## Engine
+
+Made with Godot Engine (https://godotengine.org), MIT licence.
 
 ## Python content
 

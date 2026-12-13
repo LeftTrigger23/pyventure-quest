@@ -8,55 +8,76 @@ Pyventure Quest is a fresh rebuild, in Godot 4, of the Java/LibGDX game
 The LibGDX version stays as the reference. Trail Station lives on as the first
 area of this game, where Ada asks you to relight the beacon.
 
-## What the prototype has
-- One small map, built from a text layout in `scripts/world_map.gd`.
-- A player who walks with arrows/WASD, or toward your finger while you hold the
-  screen. On desktop, holding the mouse button does the same.
-- Ada, an NPC with the first mission, **Signal the beacon**. A wrong answer
-  shows a hint and lets you try again. The right answer shows a recap with a
-  Python example, and the beacon lights up.
+## Platforms
+- **macOS:** playable now.
+- **Windows, Android and iOS:** coming soon. Export presets exist, but these
+  builds are not tested yet.
 
-## Run it on a Mac
+## What's in the game
+**Stage 1 · The Archive** (the prologue), where a new game starts:
+- Four lessons: what a computer is (Ram), what a program is (Pip), why Python
+  (Monty), and a history hall of six exhibits (Hex).
+- An optional knowledge test at the end of the stage (Sudo): 5 questions,
+  4 right earns the Stage 1 badge. Passing it also opens the door, so you can
+  skip lessons you already know.
+- One optional, harder topic: binary (Byte). A sign warns you first, and it
+  never blocks your way. Finishing it earns a star.
+- Finish the lessons, or pass the test, and the door opens to Stage 2.
+
+**Stage 2 · Trail Station** (coming soon): for now, Ada's beacon mission.
+
+Every stage will end with an optional test and have optional, harder topics:
+1 in Stage 1, 2 in Stage 2 and 3 in Stage 3. The plan for Stage 1 is in
+[docs/stage-1-plan.md](docs/stage-1-plan.md). Progress saves automatically;
+choose **Continue** on the title screen to pick up where you left off.
+
+## Play the Mac app
+Build it (see Export below), then unzip `build/macos/PyventureQuest.zip` and
+open **Pyventure Quest.app**. The app isn't notarized (that needs a paid
+Apple developer account), so the first time, right-click it and choose
+**Open**, then **Open** again.
+
+## Run from Godot
 You need Godot 4.8 (`brew install --cask godot`).
-
-From the editor: open Godot, choose **Import**, pick this folder's `project.godot`,
-then press **F5** (or the ▶ Play button).
-
-From Terminal:
 
 ```bash
 godot --path ~/AndroidStudioProjects/PyventureQuest
 ```
 
+Or open Godot, choose **Import**, pick this folder's `project.godot`, and press **F5**.
+
 ### Controls
 | Action | Keyboard | Touch / mouse |
 |---|---|---|
 | Walk | Arrows or WASD | Hold the screen where you want to go |
-| Talk (when next to someone) | E, Space or Enter | Tap **Talk** |
-| Choose an answer | 1 or 2 | Tap the answer |
+| Talk, read or open (when next to it) | E, Space or Enter | Tap the button at the bottom right |
+| Choose an answer | 1, 2 or 3 | Tap the answer |
 | Continue | Enter or Space | Tap **Continue** |
+| Sound on/off | M | Tap **Sound** at the top right |
+| Save and go to the title screen | Esc | |
 
-## Automated playthrough
-`tests/playthrough.tscn` walks to Ada using key and touch input, picks the wrong
-answer and then the right one, and saves screenshots to
-`~/Library/Application Support/Godot/app_userdata/Pyventure Quest/screenshots/`.
-
-```bash
-godot --path ~/AndroidStudioProjects/PyventureQuest res://tests/playthrough.tscn
-```
-
-`tests/edge_cases.tscn` checks collisions, talking out of range, movement
-locked during dialogue, the touch Talk button, and that the dialogue fits
-desktop, phone and tablet screens. It prints PASS/FAIL for each check and exits
-with code 1 if any fail. Keep the mouse off the test window while it runs.
+## Automated tests
+`tests/stage1_tour.tscn` plays all of Stage 1 from a new game (lessons,
+exhibits, the optional binary topic and test, the door) and lights the beacon
+at Trail Station. It prints PASS/FAIL for each check, exits with code 1 if any
+fail, and saves screenshots to
+`~/Library/Application Support/Godot/app_userdata/Pyventure Quest/screenshots/tour/`.
+Keep the mouse off the test window while it runs. Note: the test deletes the
+current save.
 
 ```bash
-godot --path ~/AndroidStudioProjects/PyventureQuest res://tests/edge_cases.tscn
+godot --path ~/AndroidStudioProjects/PyventureQuest res://tests/stage1_tour.tscn
 ```
 
-## Export (macOS, Windows, Android, iOS)
-`export_presets.cfg` has presets for all four platforms. Builds go to `build/`,
-which git ignores. Before the first export:
+## Export
+`export_presets.cfg` has presets for macOS, and for Windows, Android and iOS
+(coming soon). Builds go to `build/`, which git ignores. To build the Mac app:
+
+```bash
+godot --headless --path ~/AndroidStudioProjects/PyventureQuest --export-release macOS build/macos/PyventureQuest.zip
+```
+
+Before the first export:
 
 1. **Export templates** (once per Godot version): in Godot, open
    **Editor → Manage Export Templates → Download and Install**.
@@ -78,16 +99,20 @@ keystores, `.p12`, provisioning profiles) are kept out of git by `.gitignore`.
 ## Project layout
 ```
 assets/art/tiny16/   pixel art (see CREDITS.md)
-scenes/              main, player and NPC scenes
-scripts/             game code; missions.gd holds the Python challenges
-tests/               automated playthrough
+assets/audio/        music and sound effects (see CREDITS.md)
+docs/                stage plans
+scenes/              title, game and player scenes
+scripts/             game code: levels.gd (maps), stage1.gd (Stage 1 lessons),
+                     trail_station.gd, missions.gd (Python challenges)
+shaders/             palette swap for recoloured characters
+tests/               automated tests
 ```
 
-## Adding the next missions
-`scripts/missions.gd` already contains three of the LibGDX game's missions.
-To add an NPC, place another `scenes/npc.tscn` in `scenes/main.tscn`, set its
-`mission_id`, and connect its `player_nearby_changed` signal the way `main.gd`
-does for Ada.
+## Adding content
+Maps are text layouts in `scripts/levels.gd`; each character is one tile.
+Characters, exhibits, signs and doors go in a level's `things` list, and what
+they say lives in the stage's script (for example `scripts/stage1.gd`).
 
 ## Credits
 See [CREDITS.md](CREDITS.md). Art: Tiny 16: Basic by Lanea Zimmerman, CC-BY 4.0.
+Music and sound: Juhani Junkala (SubspaceAudio), CC0. No AI-generated art or audio.

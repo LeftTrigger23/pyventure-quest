@@ -1,0 +1,99 @@
+extends Node
+## Autoload "Audio": looping music per area and short sound effects.
+## Music and sounds by Juhani Junkala (SubspaceAudio), CC0. See CREDITS.md.
+## M toggles mute; the setting is kept in user://settings.cfg.
+
+signal mute_changed(muted: bool)
+
+const SETTINGS_PATH := "user://settings.cfg"
+const MUSIC := {
+	"title": "res://assets/audio/music/title.ogg",
+	"stage1": "res://assets/audio/music/stage1.ogg",
+	"stage2": "res://assets/audio/music/stage2.ogg",
+}
+const SFX := {
+	"text": "res://assets/audio/sfx/text.wav",
+	"select": "res://assets/audio/sfx/select.wav",
+	"correct": "res://assets/audio/sfx/correct.wav",
+	"wrong": "res://assets/audio/sfx/wrong.wav",
+	"fanfare": "res://assets/audio/sfx/fanfare.wav",
+	"talk": "res://assets/audio/sfx/talk.wav",
+	"door": "res://assets/audio/sfx/door.wav",
+}
+const MUSIC_DB := -12.0
+const SFX_DB := -6.0
+
+var muted := false
+var current_music := ""
+## Names of every sound played, newest last (used by the automated tests).
+var played: Array[String] = []
+
+var _music_player: AudioStreamPlayer
+var _sfx_players: Array[AudioStreamPlayer] = []
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_music_player = AudioStreamPlayer.new()
+	_music_player.volume_db = MUSIC_DB
+	add_child(_music_player)
+	for i in 4:
+		var player := AudioStreamPlayer.new()
+		player.volume_db = SFX_DB
+		add_child(player)
+		_sfx_players.append(player)
+	var config := ConfigFile.new()
+	if config.load(SETTINGS_PATH) == OK:
+		muted = config.get_value("audio", "muted", false)
+	_apply_mute()
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_M:
+		toggle_mute()
+
+
+func play_music(name: String) -> void:
+	if name == current_music:
+		return
+	current_music = name
+	var stream: AudioStream = load(MUSIC[name])
+	if stream is AudioStreamOggVorbis:
+		stream.loop = true
+	_music_player.stream = stream
+	_music_player.play()
+
+
+func play(name: String) -> void:
+	played.append(name)
+	var stream: AudioStream = load(SFX[name])
+	for player in _sfx_players:
+		if not player.playing:
+			player.stream = stream
+			player.play()
+			return
+	_sfx_players[0].stream = stream
+	_sfx_players[0].play()
+
+
+func toggle_mute() -> void:
+	muted = not muted
+	_apply_mute()
+	var config := ConfigFile.new()
+	config.load(SETTINGS_PATH)
+	config.set_value("audio", "muted", muted)
+	config.save(SETTINGS_PATH)
+	mute_changed.emit(muted)
+
+
+func _apply_mute() -> void:
+	AudioServer.set_bus_mute(AudioServer.get_bus_index("Master"), muted)
+
+
+func _exit_tree() -> void:
+	# Stop and release streams so nothing is still playing when the game quits.
+	_music_player.stop()
+	_music_player.stream = null
+	for player in _sfx_players:
+		player.stop()
+		player.stream = null

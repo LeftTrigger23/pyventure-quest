@@ -17,5 +17,5 @@ No AI-generated art is used.
 
 ## Python content
 
-The mission text comes from the LibGDX version of Trail Station
+The mission text comes from Trail Station, the LibGDX version of this game
 (https://github.com/LeftTrigger23/PythonTextAdventure_LibGDX).

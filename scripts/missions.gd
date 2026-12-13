@@ -1,6 +1,6 @@
 class_name Missions
-## The Python challenges, taken from the four missions in the LibGDX version of
-## Trail Station. Each one has a question, the right answer, a wrong answer with
+## The Python challenges, taken from the four missions in Trail Station, the
+## LibGDX version of this game. Each one has a question, the right answer, a wrong answer with
 ## a hint for it, and a recap with a short Python example.
 ## The prototype uses only the first one; the rest are ready for later NPCs.
 

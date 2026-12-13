@@ -1,11 +1,12 @@
-# Trail Station (Godot)
+# Pyventure Quest
 
 A 2D top-down pixel-art adventure that teaches core Python to high school
 students. Walk around, talk to people, and solve Python challenges.
 
-This is a fresh rebuild, in Godot 4, of the Java/LibGDX game
-[PythonTextAdventure_LibGDX](https://github.com/LeftTrigger23/PythonTextAdventure_LibGDX).
-The LibGDX version stays as the reference.
+Pyventure Quest is a fresh rebuild, in Godot 4, of the Java/LibGDX game
+**Trail Station** ([PythonTextAdventure_LibGDX](https://github.com/LeftTrigger23/PythonTextAdventure_LibGDX)).
+The LibGDX version stays as the reference. Trail Station lives on as the first
+area of this game, where Ada asks you to relight the beacon.
 
 ## What the prototype has
 - One small map, built from a text layout in `scripts/world_map.gd`.
@@ -24,7 +25,7 @@ then press **F5** (or the ▶ Play button).
 From Terminal:
 
 ```bash
-godot --path ~/AndroidStudioProjects/TrailStation_Godot
+godot --path ~/AndroidStudioProjects/PyventureQuest
 ```
 
 ### Controls
@@ -38,10 +39,10 @@ godot --path ~/AndroidStudioProjects/TrailStation_Godot
 ## Automated playthrough
 `tests/playthrough.tscn` walks to Ada using key and touch input, picks the wrong
 answer and then the right one, and saves screenshots to
-`~/Library/Application Support/Godot/app_userdata/Trail Station/screenshots/`.
+`~/Library/Application Support/Godot/app_userdata/Pyventure Quest/screenshots/`.
 
 ```bash
-godot --path ~/AndroidStudioProjects/TrailStation_Godot res://tests/playthrough.tscn
+godot --path ~/AndroidStudioProjects/PyventureQuest res://tests/playthrough.tscn
 ```
 
 `tests/edge_cases.tscn` checks collisions, talking out of range, movement
@@ -50,7 +51,7 @@ desktop, phone and tablet screens. It prints PASS/FAIL for each check and exits
 with code 1 if any fail. Keep the mouse off the test window while it runs.
 
 ```bash
-godot --path ~/AndroidStudioProjects/TrailStation_Godot res://tests/edge_cases.tscn
+godot --path ~/AndroidStudioProjects/PyventureQuest res://tests/edge_cases.tscn
 ```
 
 ## Export (macOS, Windows, Android, iOS)

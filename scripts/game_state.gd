@@ -158,12 +158,20 @@ func save_game() -> void:
 		"spawn": [spawn_cell.x, spawn_cell.y],
 		"played_at": Time.get_unix_time_from_system(),
 	}
-	var file := FileAccess.open(slot_path(slot), FileAccess.WRITE)
+	# Write a temporary file, then swap it in, so a crash mid-write can't
+	# damage the existing save.
+	var path := slot_path(slot)
+	var temp := path + ".tmp"
+	var file := FileAccess.open(temp, FileAccess.WRITE)
 	if file == null:
 		push_warning("Could not save progress: %s" % error_string(FileAccess.get_open_error()))
 		return
 	file.store_string(JSON.stringify(data, "\t"))
 	file.close()
+	var err := DirAccess.rename_absolute(ProjectSettings.globalize_path(temp), ProjectSettings.globalize_path(path))
+	if err != OK:
+		push_warning("Could not save progress: %s" % error_string(err))
+		return
 	unsaved = false
 
 

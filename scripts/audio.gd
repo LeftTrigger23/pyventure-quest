@@ -50,7 +50,7 @@ func _ready() -> void:
 		_sfx_players.append(player)
 	var config := ConfigFile.new()
 	if config.load(SETTINGS_PATH) == OK:
-		muted = config.get_value("audio", "muted", false)
+		muted = bool(config.get_value("audio", "muted", false))
 		music_volume = clampi(int(config.get_value("audio", "music_volume", 100)), 0, 100)
 		sfx_volume = clampi(int(config.get_value("audio", "sfx_volume", 100)), 0, 100)
 	_apply_mute()
@@ -134,6 +134,10 @@ func _apply_mute() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		# The game scene can hold the quit once, to warn about unsaved progress.
+		var scene := get_tree().current_scene
+		if scene and scene.has_method("allow_quit") and not scene.allow_quit():
+			return
 		quit_game()
 
 

@@ -40,6 +40,8 @@ var _menu_main: Control
 var _menu_settings: Control
 var _fade: ColorRect
 var _beacon_light: PointLight2D
+## Set after warning once about quitting with unsaved progress.
+var _quit_warned := false
 
 
 func _ready() -> void:
@@ -306,6 +308,7 @@ func _build_menu() -> void:
 	save.pressed.connect(func():
 		save_now()
 		Audio.play("correct")
+		_menu_note.add_theme_color_override("font_color", Color("00e436"))
 		_menu_note.text = "Saved!"
 		_refresh_menu())
 	var settings := UI.button("Settings", 110, 12, 7)
@@ -367,6 +370,23 @@ func _toggle_menu(open: bool) -> void:
 func _refresh_menu() -> void:
 	# Only offered when there is something to lose: autosave off and unsaved progress.
 	_exit_unsaved_button.visible = not Game.autosave and Game.unsaved
+
+
+## Called by Audio when the window is closed or Cmd+Q is pressed. With
+## autosave off and unsaved progress, the first try opens the game menu with
+## a warning instead; closing again quits without saving.
+func allow_quit() -> bool:
+	if Game.autosave or not Game.unsaved or _quit_warned:
+		return true
+	_quit_warned = true
+	if dialogue.is_open():
+		return true
+	if not _menu.visible:
+		_toggle_menu(true)
+	_show_menu_settings(false)
+	_menu_note.add_theme_color_override("font_color", Color("ff77a8"))
+	_menu_note.text = "Unsaved progress! Save, or quit again to leave without saving."
+	return false
 
 
 func _exit_to_title() -> void:

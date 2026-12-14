@@ -146,6 +146,17 @@ func _run() -> void:
 	await tap(KEY_ESCAPE)
 	check("Esc closes the menu", not main._menu.visible and main.player.can_move)
 
+	# Quitting with autosave off and unsaved progress warns once.
+	Game.mark_done("history")
+	check("unsaved progress pending", Game.unsaved and not Game.autosave)
+	check("first quit is held", main.allow_quit() == false)
+	check("menu opens with a warning", main._menu.visible and main._menu_note.text.begins_with("Unsaved"), main._menu_note.text)
+	await wait(0.2)
+	check("warning fits on screen", Rect2(Vector2.ZERO, get_viewport().get_visible_rect().size).encloses(main._menu_main.get_global_rect()))
+	await snap("07_quit_warning")
+	check("second quit is allowed", main.allow_quit() == true)
+	await tap(KEY_ESCAPE)
+
 	# Autosave on: progress is written at once.
 	Game.set_autosave(true)
 	Game.mark_done("python")

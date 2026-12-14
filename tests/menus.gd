@@ -64,11 +64,13 @@ func _run() -> void:
 	Game.load_game(2)
 	Game.mark_done("computer")
 	await open_title()
+	await check_page_fits("main menu with Continue and Quit", "main")
 	check("Continue shows the name", title._continue_button.visible and title._continue_button.text.contains("Ada Tester"), title._continue_button.text)
 	await click(title._load_button)
 	var text: String = title._slot_list.get_child(1).text
 	check("slot shows name, stage and date", text.contains("Ada Tester") and text.contains("Stage 1 · The Archive") and text.contains("Last played") and text.contains(str(Time.get_datetime_dict_from_system()["year"])), text)
 	check("empty slots can't be loaded", title._slot_list.get_child(0).disabled)
+	await check_page_fits("load menu", "slots")
 	await snap("02_load_menu")
 	started_new = null
 	await click(title._slot_list.get_child(1))
@@ -79,6 +81,7 @@ func _run() -> void:
 	await click(title._pages["main"].get_child(1))
 	await click(title._slot_list.get_child(1))
 	check("overwrite warning", title._name_note.text.contains("Ada Tester"), title._name_note.text)
+	await check_page_fits("name page", "name")
 	await snap("03_overwrite")
 
 	# Settings: autosave toggle is saved.
@@ -166,6 +169,23 @@ func _run() -> void:
 	Audio.set_music_volume(was_volumes[0])
 	Audio.set_sfx_volume(was_volumes[1])
 	finish()
+
+
+## Every button and label on a title page, and the title itself, is fully on
+## screen, at the default size and at a wide phone size.
+func check_page_fits(what: String, page: String) -> void:
+	for size in [Vector2i(1280, 720), Vector2i(2400, 1080)]:
+		DisplayServer.window_set_size(size)
+		await wait(0.3)
+		var rect := Rect2(Vector2.ZERO, get_viewport().get_visible_rect().size).grow(0.5)
+		var ok := rect.encloses(title._header.get_global_rect())
+		for node in title._pages[page].find_children("*", "Control", true, false):
+			if node.is_visible_in_tree() and not rect.encloses(node.get_global_rect()):
+				ok = false
+		check("%s fits at %dx%d" % [what, size.x, size.y], ok)
+		await snap("fit_%s_%d" % [page, size.x])
+	DisplayServer.window_set_size(Vector2i(1280, 720))
+	await wait(0.2)
 
 
 func find_button(root: Node, prefix: String) -> Button:

@@ -52,7 +52,7 @@ func _ready() -> void:
 	_header.add_child(UI.label("Pyventure Quest", 20, UI.ACCENT))
 	_header.add_child(UI.label("An adventure in learning Python", 8))
 	var gap := Control.new()
-	gap.custom_minimum_size = Vector2(0, 6)
+	gap.custom_minimum_size = Vector2(0, 2)
 	_header.add_child(gap)
 
 	_build_main(column)
@@ -111,7 +111,10 @@ var _load_button: Button
 
 
 func _build_main(column: Container) -> void:
+	# Six buttons plus the title must fit the 180-pixel-high screen, so these
+	# are a little smaller than the other pages' buttons.
 	var box := _page(column, "main")
+	box.add_theme_constant_override("separation", 2)
 	_continue_button = UI.button("Continue")
 	_continue_button.pressed.connect(_on_continue)
 	var new_button := UI.button("New game")
@@ -128,6 +131,9 @@ func _build_main(column: Container) -> void:
 		var quit_button := UI.button("Quit")
 		quit_button.pressed.connect(Audio.quit_game)
 		box.add_child(quit_button)
+	for b in box.get_children():
+		b.custom_minimum_size.y = 13
+		b.add_theme_font_size_override("font_size", 7)
 
 
 func _refresh_main() -> void:

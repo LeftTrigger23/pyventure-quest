@@ -15,6 +15,11 @@ const KEYS := {
 const ARRIVALS := {
 	"archive": Vector2i(28, 11),
 	"trail_station": Vector2i(1, 11),
+	"citadel": Vector2i(1, 10),
+}
+## Where the player arrives when coming back through a door from `key`.
+const RETURNS := {
+	"citadel": Vector2i(38, 11),
 }
 
 ## Set by the title screen before the scene starts.
@@ -102,7 +107,11 @@ func go_to_level(id: String) -> void:
 	var tween := create_tween()
 	tween.tween_property(_fade, "color:a", 1.0, 0.25)
 	await tween.finished
-	_load_level(id, ARRIVALS[id])
+	var from := Game.level_id
+	var cell: Vector2i = ARRIVALS[id]
+	if id == "trail_station" and RETURNS.has(from):
+		cell = RETURNS[from]
+	_load_level(id, cell)
 	_note_position()
 	tween = create_tween()
 	tween.tween_property(_fade, "color:a", 0.0, 0.25)
@@ -118,7 +127,10 @@ func refresh_doors() -> void:
 
 ## The stage script for the current level.
 func _stage():
-	return Stage2 if Game.level_id == "trail_station" else Stage1
+	match Game.level_id:
+		"trail_station": return Stage2
+		"citadel": return Stage3
+	return Stage1
 
 
 ## True if the player can stand on `cell`: inside the map, not on a solid
@@ -372,6 +384,12 @@ func _refresh_menu() -> void:
 	_exit_unsaved_button.visible = not Game.autosave and Game.unsaved
 
 
+## After the ending: save (always) and go back to the title screen.
+func finish_game() -> void:
+	save_now()
+	_exit_to_title()
+
+
 ## Called by Audio when the window is closed or Cmd+Q is pressed. With
 ## autosave off and unsaved progress, the first try opens the game menu with
 ## a warning instead; closing again quits without saving.
@@ -390,6 +408,9 @@ func allow_quit() -> bool:
 
 
 func _exit_to_title() -> void:
+	# Tests set this so the game stays on screen after the ending.
+	if has_meta("test_no_exit"):
+		return
 	Audio.play("select")
 	get_tree().change_scene_to_file("res://scenes/title.tscn")
 

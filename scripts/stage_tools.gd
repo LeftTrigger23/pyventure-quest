@@ -33,6 +33,24 @@ static func run_test(game, pool: Array, length: int, pass_mark: int, test_id: St
 	return false
 
 
+## Run a lesson: the pages (each [text] or [text, code]), then the checks.
+## If it's already done, just say the reminder. Returns true if finished now.
+static func lesson(game, speaker: String, id: String, reminder: String, pages: Array, checks: Array) -> bool:
+	var d = game.dialogue
+	d.begin(speaker)
+	if Game.is_done(id):
+		await d.say(reminder)
+		d.end()
+		return false
+	for page in pages:
+		await d.say(page[0], page[1] if page.size() > 1 else "")
+	for q in checks:
+		await d.teach(q)
+	d.end()
+	Game.mark_done(id)
+	return true
+
+
 ## Ask before an optional topic. On "Not now", say goodbye and return false.
 static func offer_optional(d, text: String) -> bool:
 	var go: bool = await d.confirm(text, "Yes, let's go", "Not now")

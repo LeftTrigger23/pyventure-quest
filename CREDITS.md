@@ -13,9 +13,10 @@ properly licensed packs. No AI-generated art or audio is used.
 - **Files used, unchanged:**
   - `assets/art/tiny16/basictiles.png`: map tiles, the terminal sign and the beacon torch
   - `assets/art/tiny16/characters.png`: the player, Ada, Pip (the ghost) and Byte (the slime), with walking animations
-- **Changes:** Ram, Monty, Hex, Sudo, Var, Flo, Indy, Charlie, Dixie and Root
-  are recoloured versions of the two people in `characters.png`; Nona is a
-  recoloured ghost and Pickle a recoloured slime. The game swaps colours at run
+- **Changes:** Ram, Monty, Hex, Sudo, Var, Flo, Indy, Charlie, Dixie, Root, Elif,
+  Whilma, Def, Imogen, Classy, Tracey, Lambda and Kernel are recoloured
+  versions of the two people in `characters.png`; Nona is a recoloured ghost
+  and Pickle a recoloured slime. Bugsy is the pack's bat, unchanged. The game swaps colours at run
   time (`scripts/character_frames.gd`); the PNG files themselves are unchanged.
 - **Downloaded:** 2026-12-12
 

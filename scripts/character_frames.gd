@@ -13,6 +13,7 @@ const BOY := Vector2i(3, 0)
 const GIRL := Vector2i(6, 0)
 const SLIME := Vector2i(0, 4)
 const GHOST := Vector2i(6, 4)
+const BAT := Vector2i(3, 4)
 
 # Original colours (DawnBringer 16 palette) used for hair and clothes.
 const HAIR := ["d27d2c", "854c30", "dad45e"]
@@ -57,6 +58,32 @@ const LOOKS := {
 	"nona": {"block": GHOST, "swap": {"deeed6": "6dc2ca", "8595a1": "597dce", "30346d": "140c1c"}},
 	# Pickle: a dark green slime.
 	"pickle": {"block": SLIME, "swap": {"dad45e": "6daa2c", "6daa2c": "346524"}},
+	# Stage 3 cast.
+	# Elif: black hair, purple top.
+	"elif": {"block": GIRL, "swap": {"d27d2c": "4e4a4e", "854c30": "140c1c", "dad45e": "8595a1",
+		"597dce": "854c30", "30346d": "442434", "6dc2ca": "d2aa99"}},
+	# Whilma: blond hair, green dress.
+	"whilma": {"block": GIRL, "swap": {"d27d2c": "dad45e", "854c30": "d27d2c", "dad45e": "deeed6",
+		"597dce": "6daa2c", "30346d": "346524", "6dc2ca": "deeed6"}},
+	# Def: red hair, white shirt.
+	"def": {"block": BOY, "swap": {"d27d2c": "d04648", "854c30": "442434", "dad45e": "d27d2c",
+		"597dce": "deeed6", "30346d": "8595a1", "d04648": "30346d"}},
+	# Imogen: brown hair, blue-teal dress.
+	"imogen": {"block": GIRL, "swap": {"d27d2c": "854c30", "854c30": "442434", "dad45e": "d27d2c",
+		"597dce": "30346d", "30346d": "140c1c", "6dc2ca": "6dc2ca"}},
+	# Classy: black hair, red jacket.
+	"classy": {"block": BOY, "swap": {"d27d2c": "4e4a4e", "854c30": "140c1c", "dad45e": "8595a1",
+		"597dce": "d04648", "30346d": "442434", "d04648": "140c1c"}},
+	# Tracey: red hair, yellow dress.
+	"tracey": {"block": GIRL, "swap": {"d27d2c": "d04648", "854c30": "442434", "dad45e": "d27d2c",
+		"597dce": "dad45e", "30346d": "d27d2c", "6dc2ca": "deeed6"}},
+	# Lambda: white hair, teal dress.
+	"lambda": {"block": GIRL, "swap": {"d27d2c": "deeed6", "854c30": "8595a1", "dad45e": "deeed6",
+		"597dce": "6dc2ca", "30346d": "597dce", "6dc2ca": "deeed6"}},
+	# Kernel, the last keeper: white hair, dark green robe.
+	"kernel": {"block": BOY, "swap": {"d27d2c": "deeed6", "854c30": "8595a1", "dad45e": "deeed6",
+		"597dce": "346524", "30346d": "140c1c", "d04648": "dad45e"}},
+	"bugsy": {"block": BAT, "swap": {}},
 	"pip": {"block": GHOST, "swap": {}},
 	"byte": {"block": SLIME, "swap": {}},
 }

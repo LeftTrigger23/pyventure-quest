@@ -52,28 +52,10 @@ static func talk(id: String, game) -> void:
 		"trail_door": await game.go_to_level("archive")
 
 
-## Run a lesson: the pages (each [text] or [text, code]), then the checks.
-## If it's already done, just say the reminder.
-static func _lesson(game, speaker: String, id: String, reminder: String, pages: Array, checks: Array) -> bool:
-	var d = game.dialogue
-	d.begin(speaker)
-	if Game.is_done(id):
-		await d.say(reminder)
-		d.end()
-		return false
-	for page in pages:
-		await d.say(page[0], page[1] if page.size() > 1 else "")
-	for q in checks:
-		await d.teach(q)
-	d.end()
-	Game.mark_done(id)
-	return true
-
-
 # --- Main lessons -------------------------------------------------------------
 
 static func _ada(game) -> void:
-	var finished := await _lesson(game, "Ada", "beacon",
+	var finished := await StageTools.lesson(game, "Ada", "beacon",
 		"The beacon is shining again! Talk to the people along the road to learn more Python. Root guards the gate to Stage 3 at the far end.",
 		[
 			["You made it out of the Archive! I'm Ada. I'm named after Ada Lovelace, and so is the Ada programming language."],
@@ -98,7 +80,7 @@ static func _ada(game) -> void:
 
 
 static func _var(game) -> void:
-	await _lesson(game, "Var", "names",
+	await StageTools.lesson(game, "Var", "names",
 		"Remember: = stores a value under a name. Good names say what they hold, like robot_score.",
 		[
 			["Hi, I'm Var! I keep track of things. In Python, a variable is a name that stores a value."],
@@ -121,7 +103,7 @@ static func _var(game) -> void:
 
 
 static func _flo(game) -> void:
-	await _lesson(game, "Flo", "types",
+	await StageTools.lesson(game, "Flo", "types",
 		"int, float, str and bool: four types you'll use every day. type() tells them apart.",
 		[
 			["Hello, I'm Flo, short for float! Every value in Python has a type, and the type decides what you can do with it."],
@@ -144,7 +126,7 @@ static func _flo(game) -> void:
 
 
 static func _indy(game) -> void:
-	await _lesson(game, "Indy", "lists",
+	await StageTools.lesson(game, "Indy", "lists",
 		"Lists keep things in order. Just remember: the first index is 0!",
 		[
 			["Hey, I'm Indy, short for index! A list holds many values in order, inside square brackets.", "snacks = ['apple', 'pear', 'plum']"],
@@ -174,7 +156,7 @@ static func _indy(game) -> void:
 
 
 static func _charlie(game) -> void:
-	await _lesson(game, "Charlie", "strings",
+	await StageTools.lesson(game, "Charlie", "strings",
 		"Strings and tuples are sequences you can read but not change. Slices like word[0:2] work on lists too.",
 		[
 			["Hi! I'm Charlie, after char, short for character. A string is a sequence of characters, so it works a bit like a list."],
@@ -213,7 +195,7 @@ static func _charlie(game) -> void:
 
 
 static func _dixie(game) -> void:
-	await _lesson(game, "Dixie", "dicts",
+	await StageTools.lesson(game, "Dixie", "dicts",
 		"Keys open values, like a real dictionary: look up the word, get its meaning.",
 		[
 			["Howdy! I'm Dixie, after dict. A dictionary stores pairs: a key and its value, inside curly brackets.", "ages = {'Ana': 15, 'Ben': 16}"],
@@ -279,7 +261,7 @@ static func _root(game) -> void:
 		await d.say("Finish the six lessons along the road (%d of 6 done) and the gate is yours." % lessons_done())
 		Game.mark_done("met_root")
 	elif door_open():
-		await d.say("The gate is open. Stage 3 is still being built, so the road ends here for now.")
+		await d.say("The gate is open. The Citadel and Stage 3 lie beyond it. Good luck!")
 	else:
 		await d.say("Lessons done: %d of 6. Keep going!" % lessons_done())
 	if Game.is_done(TEST_ID):
@@ -387,7 +369,9 @@ static func _gate(game) -> void:
 	var d = game.dialogue
 	d.begin("Gate")
 	if door_open():
-		await d.say("The gate is open, but the road to Stage 3 · Advanced Python isn't built yet. Coming soon!")
+		d.end()
+		await game.go_to_level("citadel")
+		return
 	else:
 		await d.say("The gate is locked. Finish the lessons (%d of 6 done), or pass Root's knowledge test." % lessons_done())
 	d.end()

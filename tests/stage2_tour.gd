@@ -57,8 +57,14 @@ func _run() -> void:
 
 	for prop in ["terminal", "beacon"]:
 		await visit(prop, "")
-	await visit("gate", "gate_open")
-	check("gate says coming soon", Game.level_id == "trail_station")
+	await stand_by("gate")
+	await tap(KEY_E)
+	await wait(0.8)
+	check("open gate leads to the Citadel", Game.level_id == "citadel", Game.level_id)
+	await stand_by("citadel_door")
+	await tap(KEY_E)
+	await wait(0.8)
+	check("back at Trail Station by the gate", Game.level_id == "trail_station" and Vector2i(player.global_position / 16.0) == Vector2i(38, 11), player.global_position)
 
 	await stand_by("trail_door")
 	await tap(KEY_E)

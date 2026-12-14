@@ -12,6 +12,7 @@ const WOOD := Vector2i(0, 1)
 const STONE_FLOOR := Vector2i(6, 1)
 const CARPET := Vector2i(1, 1)
 const WALL := Vector2i(0, 0)
+const BRICK := Vector2i(4, 0)
 const DOOR := Vector2i(0, 6)
 const DOORWAY := Vector2i(2, 6)
 const ROUND_TREE := Vector2i(6, 4)
@@ -26,7 +27,7 @@ const SIGN := Vector2i(3, 8)
 const TORCH := Vector2i(4, 7)
 
 ## Tiles that block movement.
-const SOLID := [WATER, WALL, DOOR, DOORWAY, ROUND_TREE, PINE_TREE, BUSH, ROCKS, CABINET, DRAWERS, POT]
+const SOLID := [WATER, WALL, BRICK, DOOR, DOORWAY, ROUND_TREE, PINE_TREE, BUSH, ROCKS, CABINET, DRAWERS, POT]
 
 ## Ground tile and optional object tile for each layout character.
 const LEGEND := {
@@ -34,6 +35,7 @@ const LEGEND := {
 	"T": [GRASS, ROUND_TREE], "P": [GRASS, PINE_TREE], "b": [GRASS, BUSH], "r": [GRASS, ROCKS],
 	"_": [STONE_FLOOR, null], "c": [CARPET, null], "#": [WALL, null], "D": [DOOR, null],
 	"s": [STONE_FLOOR, CABINET], "d": [STONE_FLOOR, DRAWERS], "p": [STONE_FLOOR, POT],
+	"B": [BRICK, null], "w": [WOOD, null], "q": [WOOD, POT], "k": [WOOD, DRAWERS],
 }
 
 const ARCHIVE := {
@@ -130,4 +132,48 @@ const TRAIL_STATION := {
 }
 
 
-const ALL := {"archive": ARCHIVE, "trail_station": TRAIL_STATION}
+const CITADEL := {
+	"id": "citadel",
+	"title": "Stage 3 · The Citadel",
+	"music": "stage1",
+	"floor": "w",
+	"spawn": Vector2i(1, 10),
+	"layout": [
+		"BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+		"BqwwwwwwwwqBkwwwwwwwwwqBkwwwwwwwwwqB",
+		"BwwwwwwwwwwBwwwwwwwwwwwBwwwwwwwwwwwB",
+		"BwwwwwwwwwwBwwwwwwwwwwwBwwwwwwwwwwwB",
+		"BwwwwwwwwwwBwwwwwwwwwwwBwwwwwwwwwwwB",
+		"BwwwwwwwwwwBwwwwwwwwwwwBwwwwwwwwwwwB",
+		"BwwwwwwwwwwBwwwwwwwwwwwBwwwwwwwwwwwB",
+		"BBBBBBwBBBBBBBBBBwBBBBBBBBBBBwBBBBBB",
+		"BqwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwB",
+		"BwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwB",
+		"DccccccccccccccccccccccccccccccccccD",
+		"BwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwB",
+		"BqwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwqB",
+		"BBBBBBwBBBBBBBBBBwBBBBBBBBBBwBBBBBBB",
+		"BwwwwwwwwwwwBwwwwwwwwwwBwwwwwwwwwwwB",
+		"BwwwwwwwwwwwBwwwwwwwwwwBwwwwwwwwwwwB",
+		"BwwwwwwwwwwwBwwwwwwwwwwBwwwwwwwwwwwB",
+		"BwwwwwwwwwwwBwwwwwwwwwwBwwwwwwwwwwwB",
+		"BqwwwwwwwwwkBqwwwwwwwwqBkwwwwwwwwwqB",
+		"BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB",
+	],
+	"things": [
+		{"id": "elif", "name": "Elif", "look": "elif", "cell": Vector2i(5, 3)},
+		{"id": "whilma", "name": "Whilma", "look": "whilma", "cell": Vector2i(17, 3)},
+		{"id": "def", "name": "Def", "look": "def", "cell": Vector2i(6, 16)},
+		{"id": "imogen", "name": "Imogen", "look": "imogen", "cell": Vector2i(17, 16)},
+		{"id": "classy", "name": "Classy", "look": "classy", "cell": Vector2i(28, 16)},
+		{"id": "wing_sign", "name": "Sign", "tile": SIGN, "cell": Vector2i(28, 8)},
+		{"id": "tracey", "name": "Tracey", "look": "tracey", "cell": Vector2i(26, 3)},
+		{"id": "bugsy", "name": "Bugsy", "look": "bugsy", "cell": Vector2i(29, 2)},
+		{"id": "lambda", "name": "Lambda", "look": "lambda", "cell": Vector2i(32, 3)},
+		{"id": "kernel", "name": "Kernel", "look": "kernel", "cell": Vector2i(33, 8)},
+		{"id": "citadel_door", "name": "Door", "door": true, "cell": Vector2i(0, 10)},
+		{"id": "final_door", "name": "Door", "door": true, "cell": Vector2i(35, 10)},
+	],
+}
+
+const ALL := {"archive": ARCHIVE, "trail_station": TRAIL_STATION, "citadel": CITADEL}

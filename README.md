@@ -32,7 +32,17 @@ area of Stage 2, where Ada asks you to relight the beacon.
   4 right earns the Stage 2 badge and also opens the gate.
 - Two optional, harder topics in the grove, behind a warning sign: other data
   types, `None` and sets (Nona), and files (Pickle). Each earns a star.
-- The gate leads to Stage 3 · Advanced Python (coming soon).
+- The gate leads to Stage 3.
+
+**Stage 3 · The Citadel** (Advanced Python), through Root's gate:
+- Five lessons: conditions (Elif), loops (Whilma), functions (Def), modules
+  (Imogen) and classes (Classy).
+- An optional knowledge test with Kernel: 4 of 5 right earns the Stage 3
+  badge and also opens the final door.
+- Three optional, harder topics in the east wing: errors (Tracey),
+  debugging (Bugsy) and advanced functions (Lambda).
+- The final door leads to the ending, which lists the badges and stars you
+  earned. You can keep exploring afterwards.
 
 Every stage ends with an optional test and has optional, harder topics:
 1 in Stage 1, 2 in Stage 2 and 3 in Stage 3. The plans are in
@@ -103,6 +113,8 @@ windows, which can stall a test. Keep the mouse off the test window.
 | `tests/stage1_tour.tscn` | All of Stage 1 from a new game, then the door to Trail Station |
 | `tests/stage1_edges.tscn` | Stage 1's other paths: locked door, wrong answers, Hex before the exhibits, saying no to Byte, failing then passing the test, save/load and a damaged save, mute, touch Talk, long text on several screen sizes |
 | `tests/stage2_tour.tscn` | All of Stage 2: the locked gate, six lessons, the beacon, both optional topics, Root's test, the gate and the door back |
+| `tests/stage3_tour.tscn` | All of Stage 3: the locked final door, five lessons, three optional topics, Kernel's test and the ending |
+| `tests/stage3_edges.tscn` | Stage 3's other paths: wrong answers, saying no to each optional topic, failing then passing Kernel's test, the ending's summary |
 | `tests/stage2_edges.tscn` | Stage 2's other paths: wrong answers, saying no to Nona and Pickle, failing then passing Root's test, an old v0.1 save position, long code on several screen sizes |
 | `tests/menus.tscn` | Title menu, save slots, names, Load game, overwrite warning, Settings, the game menu, manual Save with autosave off, moving a v0.1 save |
 | `tests/quit_check.tscn` | Closing the game while music plays prints no leak warnings |
@@ -155,7 +167,7 @@ assets/audio/        music and sound effects (see CREDITS.md)
 docs/                stage plans
 scenes/              title, game and player scenes
 scripts/             game code: levels.gd (maps), stage1.gd and stage2.gd
-                     (lessons), stage_tools.gd (tests, optional topics),
+                     and stage3.gd (lessons), stage_tools.gd (tests, optional topics),
                      missions.gd (Python challenges), game_state.gd (saves),
                      title.gd and ui.gd (menus)
 tests/               automated tests

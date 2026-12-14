@@ -7,6 +7,11 @@ extends Node
 ## every lesson and door; with it off, only Save in the menu writes the file.
 
 signal progress_changed
+signal text_size_changed
+
+## Text size choices for dialogue and their font sizes (the screen is 320x180).
+const TEXT_SIZES := ["Normal", "Large", "Extra large"]
+const TEXT_FONT_SIZES := [8, 10, 12]
 
 const SLOTS := 3
 const SAVE_VERSION := 2
@@ -25,6 +30,8 @@ var player_name := "Player"
 ## The save slot in use: 1 to SLOTS. Tests use slot 0, which menus never show.
 var slot := 1
 var autosave := true
+## Index into TEXT_SIZES.
+var text_size := 0
 ## Where save files live. Tests point this at their own folder.
 var save_folder := "user://"
 ## True when there is progress that hasn't been written to the save file.
@@ -35,6 +42,7 @@ func _ready() -> void:
 	var config := ConfigFile.new()
 	config.load(SETTINGS_PATH)
 	autosave = bool(config.get_value("game", "autosave", true))
+	text_size = clampi(int(config.get_value("display", "text_size", 0)), 0, TEXT_SIZES.size() - 1)
 	_move_old_save()
 
 
@@ -62,6 +70,19 @@ func count_done(ids: Array) -> int:
 		if done.has(id):
 			n += 1
 	return n
+
+
+func font_size() -> int:
+	return TEXT_FONT_SIZES[text_size]
+
+
+func set_text_size(index: int) -> void:
+	text_size = clampi(index, 0, TEXT_SIZES.size() - 1)
+	var config := ConfigFile.new()
+	config.load(SETTINGS_PATH)
+	config.set_value("display", "text_size", text_size)
+	config.save(SETTINGS_PATH)
+	text_size_changed.emit()
 
 
 func set_autosave(on: bool) -> void:

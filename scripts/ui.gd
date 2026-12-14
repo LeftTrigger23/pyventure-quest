@@ -33,23 +33,70 @@ static func panel_style() -> StyleBoxFlat:
 	return box
 
 
-## Add the settings toggles (autosave, sound) to `box`. Each button shows its
-## current state and flips it when pressed.
-## `compact` makes smaller buttons for the in-game menu.
+## Add every setting to `box`: text size, music and effects volume sliders,
+## sound on/off and autosave. `compact` makes smaller rows for the game menu.
 static func add_settings(box: Container, compact := false) -> void:
-	var autosave := button("", 110, 12 if compact else 16, 7 if compact else 8)
-	var sound := button("", 110, 12 if compact else 16, 7 if compact else 8)
+	var height := 12 if compact else 16
+	var font := 7 if compact else 8
+	var text_size := button("", 150, height, font)
+	var sound := button("", 150, height, font)
+	var autosave := button("", 150, height, font)
 	var refresh := func():
-		autosave.text = "Autosave: " + ("on" if Game.autosave else "off")
+		text_size.text = "Text size: " + Game.TEXT_SIZES[Game.text_size]
 		sound.text = "Sound: " + ("off" if Audio.muted else "on")
+		autosave.text = "Autosave: " + ("on" if Game.autosave else "off")
 	refresh.call()
-	autosave.pressed.connect(func():
+	text_size.pressed.connect(func():
 		Audio.play("select")
-		Game.set_autosave(not Game.autosave)
+		Game.set_text_size((Game.text_size + 1) % Game.TEXT_SIZES.size())
 		refresh.call())
+	box.add_child(text_size)
+	box.add_child(slider_row("Music", Audio.music_volume, font, func(v): Audio.set_music_volume(v)))
+	box.add_child(slider_row("Effects", Audio.sfx_volume, font, func(v):
+		Audio.set_sfx_volume(v)
+		Audio.play("select")))
 	sound.pressed.connect(func():
 		Audio.toggle_mute()
 		Audio.play("select")
 		refresh.call())
-	box.add_child(autosave)
 	box.add_child(sound)
+	autosave.pressed.connect(func():
+		Audio.play("select")
+		Game.set_autosave(not Game.autosave)
+		refresh.call())
+	box.add_child(autosave)
+
+
+## A labelled 0-100% slider in steps of 10. `changed` gets the new value
+## when the player lets go, clicks the bar or presses an arrow key.
+static func slider_row(title: String, value: int, font: int, changed: Callable) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.name = title
+	row.add_theme_constant_override("separation", 4)
+	var name_label := label(title, font)
+	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	name_label.custom_minimum_size = Vector2(36, 0)
+	var slider := HSlider.new()
+	slider.min_value = 0
+	slider.max_value = 100
+	slider.step = 10
+	slider.value = value
+	slider.custom_minimum_size = Vector2(76, 12)
+	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var amount := label("%d%%" % value, font)
+	amount.custom_minimum_size = Vector2(26, 0)
+	amount.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	# While dragging, only the label follows; the setting changes on release.
+	var state := {"dragging": false}
+	slider.drag_started.connect(func(): state["dragging"] = true)
+	slider.drag_ended.connect(func(_moved):
+		state["dragging"] = false
+		changed.call(int(slider.value)))
+	slider.value_changed.connect(func(v):
+		amount.text = "%d%%" % int(v)
+		if not state["dragging"]:
+			changed.call(int(v)))
+	row.add_child(name_label)
+	row.add_child(slider)
+	row.add_child(amount)
+	return row

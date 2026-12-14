@@ -30,6 +30,8 @@ var _name_note: Label
 ## "new" or "load": what choosing a slot does.
 var _slot_mode := "load"
 var _chosen_slot := 1
+## The big title and tagline, hidden on the taller pages.
+var _header: VBoxContainer
 
 
 func _ready() -> void:
@@ -44,11 +46,14 @@ func _ready() -> void:
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
 	column.add_theme_constant_override("separation", 4)
 	add_child(column)
-	column.add_child(UI.label("Pyventure Quest", 20, UI.ACCENT))
-	column.add_child(UI.label("An adventure in learning Python", 8))
+	_header = VBoxContainer.new()
+	_header.add_theme_constant_override("separation", 4)
+	column.add_child(_header)
+	_header.add_child(UI.label("Pyventure Quest", 20, UI.ACCENT))
+	_header.add_child(UI.label("An adventure in learning Python", 8))
 	var gap := Control.new()
 	gap.custom_minimum_size = Vector2(0, 6)
-	column.add_child(gap)
+	_header.add_child(gap)
 
 	_build_main(column)
 	_build_slots(column)
@@ -81,6 +86,7 @@ func _page(column: Container, id: String) -> VBoxContainer:
 func _show(id: String) -> void:
 	for key in _pages:
 		_pages[key].visible = key == id
+	_header.visible = not id in ["settings", "credits"]
 	if id == "main":
 		_refresh_main()
 	var first := _first_button(_pages[id])

@@ -14,6 +14,7 @@ func _ready() -> void:
 	setup_screens("screenshots/tour")
 	Game.delete_save(0)
 	Game.new_game(0, "Tester")
+	use_text_size_from_env()
 	load("res://scripts/main.gd").start_new_game = true
 	main = load("res://scenes/main.tscn").instantiate()
 	add_child(main)

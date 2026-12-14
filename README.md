@@ -43,10 +43,17 @@ Every stage ends with an optional test and has optional, harder topics:
   game** lists each slot's name, stage and when it was last played.
   **Continue** opens the most recently played slot.
 - **Autosave** (on by default) saves after every lesson and door. Turn it off
-  in **Settings** on the title screen or in the game menu.
+  in **Settings**.
 - **Game menu** (Esc, or **Menu** at the top right): Resume, **Save**,
-  Autosave, Sound, **Save and exit**. With autosave off and unsaved progress,
-  it also offers **Exit without saving**.
+  Settings, **Save and exit**. With autosave off and unsaved progress, it also
+  offers **Exit without saving**.
+
+## Settings
+On the title screen, or in the game menu (Esc → Settings):
+- **Text size:** Normal, Large or Extra large, for all conversation and
+  lesson text. At the larger sizes, answers are stacked in a column.
+- **Music** and **Effects** volume sliders (0–100%).
+- **Sound** on/off (also the M key) and **Autosave** on/off.
 - A save from v0.1 moves into slot 1 automatically.
 
 ## Play on a Mac
@@ -102,6 +109,13 @@ windows, which can stall a test. Keep the mouse off the test window.
 
 ```bash
 godot --path ~/Projects/PyventureQuest --always-on-top res://tests/stage2_tour.tscn
+```
+
+The tours also check that every page and question fits on screen. To run
+them at a larger text size, set `PQ_TEXT_SIZE` to 1 (Large) or 2 (Extra large):
+
+```bash
+PQ_TEXT_SIZE=2 godot --path ~/Projects/PyventureQuest --always-on-top res://tests/stage1_tour.tscn
 ```
 
 Screenshots go to

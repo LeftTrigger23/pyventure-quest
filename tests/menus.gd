@@ -9,11 +9,15 @@ const FOLDER := "user://test_saves/"
 var title
 var started_new = null
 var was_autosave: bool
+var was_text_size: int
+var was_volumes: Array
 
 
 func _ready() -> void:
 	setup_screens("screenshots/menus")
 	was_autosave = Game.autosave
+	was_text_size = Game.text_size
+	was_volumes = [Audio.music_volume, Audio.sfx_volume]
 	DirAccess.make_dir_recursive_absolute(FOLDER)
 	Game.save_folder = FOLDER
 	for n in range(0, Game.SLOTS + 1):
@@ -84,13 +88,34 @@ func _run() -> void:
 	check("Esc on the slots goes back to the menu", title._pages["main"].visible)
 	await click(title._pages["main"].get_child(3))
 	check("Settings page shown", title._pages["settings"].visible)
-	var toggle: Button = title._pages["settings"].get_child(1)
+	var toggle: Button = find_button(title._pages["settings"], "Autosave")
 	var before: bool = Game.autosave
 	await click(toggle)
 	var config := ConfigFile.new()
 	config.load(Game.SETTINGS_PATH)
 	check("autosave toggled and stored", Game.autosave != before and config.get_value("game", "autosave") == Game.autosave)
 	await snap("04_settings")
+
+	# Text size cycles and is stored.
+	var size_button: Button = find_button(title._pages["settings"], "Text size")
+	var size_before: int = Game.text_size
+	await click(size_button)
+	config.load(Game.SETTINGS_PATH)
+	check("text size changes and is stored", Game.text_size == (size_before + 1) % 3 and config.get_value("display", "text_size") == Game.text_size and size_button.text.ends_with(Game.TEXT_SIZES[Game.text_size]), size_button.text)
+
+	# Volume sliders: change with the arrow keys, stored, applied.
+	var music_slider: HSlider = title._pages["settings"].get_node("Music").get_child(1)
+	music_slider.value = 100
+	Audio.set_music_volume(100)
+	music_slider.grab_focus()
+	await tap(KEY_LEFT)
+	await tap(KEY_LEFT)
+	config.load(Game.SETTINGS_PATH)
+	check("music slider lowers volume", Audio.music_volume == 80 and config.get_value("audio", "music_volume") == 80, Audio.music_volume)
+	check("music volume applied", is_equal_approx(Audio._music_player.volume_db, Audio.MUSIC_DB + linear_to_db(0.8)), Audio._music_player.volume_db)
+	Audio.set_sfx_volume(0)
+	check("effects at 0% are silent", Audio._sfx_players[0].volume_db <= -80.0)
+	check("settings page fits", Rect2(Vector2.ZERO, get_viewport().get_visible_rect().size).encloses(title._pages["settings"].get_global_rect()))
 	title.queue_free()
 
 	# In game with autosave off: progress waits for Save.
@@ -109,6 +134,12 @@ func _run() -> void:
 	await click(save_button)
 	check("Save writes the file", FileAccess.get_file_as_string(Game.slot_path(2)).contains("program") and not Game.unsaved)
 	check("Saved! shown", main._menu_note.text == "Saved!")
+	await click(find_button(main._menu_main, "Settings"))
+	check("game menu Settings page", main._menu_settings.visible and not main._menu_main.visible)
+	check("game menu settings fit", Rect2(Vector2.ZERO, get_viewport().get_visible_rect().size).encloses(main._menu_settings.get_global_rect()))
+	await snap("06_game_settings")
+	await tap(KEY_ESCAPE)
+	check("Esc goes back to the game menu", main._menu_main.visible and main._menu.visible)
 	await tap(KEY_ESCAPE)
 	check("Esc closes the menu", not main._menu.visible and main.player.can_move)
 
@@ -131,4 +162,14 @@ func _run() -> void:
 	for n in range(0, Game.SLOTS + 1):
 		Game.delete_save(n)
 	Game.set_autosave(was_autosave)
+	Game.set_text_size(was_text_size)
+	Audio.set_music_volume(was_volumes[0])
+	Audio.set_sfx_volume(was_volumes[1])
 	finish()
+
+
+func find_button(root: Node, prefix: String) -> Button:
+	for node in root.find_children("*", "Button", true, false):
+		if node.text.begins_with(prefix):
+			return node
+	return null

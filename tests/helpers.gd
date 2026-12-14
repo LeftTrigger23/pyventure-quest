@@ -4,6 +4,30 @@ extends Node
 
 var failures := 0
 var shot_dir := ""
+## Pages or questions that didn't fit on screen, found by run_conversation.
+var overflows: Array[String] = []
+
+
+## Use the text size from the PQ_TEXT_SIZE environment variable (0, 1 or 2),
+## for this run only (not saved to settings).
+func use_text_size_from_env() -> void:
+	var value := OS.get_environment("PQ_TEXT_SIZE")
+	if value != "":
+		Game.text_size = clampi(int(value), 0, Game.TEXT_SIZES.size() - 1)
+		Game.text_size_changed.emit()
+		print("text size: ", Game.TEXT_SIZES[Game.text_size])
+
+
+## True if the dialogue box and every answer button are fully on screen and
+## no answer text is cut off.
+func dialogue_fits(dialogue) -> bool:
+	var rect := Rect2(Vector2.ZERO, get_viewport().get_visible_rect().size).grow(0.5)
+	if not rect.encloses(dialogue._panel.get_global_rect()):
+		return false
+	for b in dialogue._choices.get_children():
+		if b.get_combined_minimum_size().x > b.size.x + 0.5:
+			return false
+	return true
 
 
 func setup_screens(folder: String) -> void:
@@ -18,6 +42,7 @@ func check(label: String, ok: bool, detail = "") -> void:
 
 
 func finish() -> void:
+	check("every page fits on screen", overflows.is_empty(), overflows)
 	print("RESULT: %s (%d failures)" % ["PASS" if failures == 0 else "FAIL", failures])
 	get_tree().quit(1 if failures > 0 else 0)
 
@@ -97,6 +122,10 @@ func run_conversation(dialogue, prefix := "", max_steps := 60) -> int:
 	var steps := 0
 	while dialogue.is_open() and steps < max_steps:
 		steps += 1
+		await get_tree().process_frame
+		await get_tree().process_frame
+		if not dialogue_fits(dialogue):
+			overflows.append("%s: %s" % [dialogue._name_label.text, dialogue._text.text.left(50)])
 		if dialogue._choices.visible:
 			if prefix != "":
 				await snap("%s_q%02d" % [prefix, steps])

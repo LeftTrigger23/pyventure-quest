@@ -17,7 +17,6 @@ extends CanvasLayer
 signal closed
 signal _picked(value)
 
-const TEXT_SIZE := 8
 const CODE_FONT_NAMES := ["Menlo", "Consolas", "DejaVu Sans Mono", "Courier New", "monospace"]
 
 var _panel: PanelContainer
@@ -27,7 +26,7 @@ var _hint_box: PanelContainer
 var _hint_label: Label
 var _code_box: PanelContainer
 var _code_label: Label
-var _choices: HBoxContainer
+var _choices: BoxContainer
 var _continue_button: Button
 var _code_font: SystemFont
 var _waiting_for_choice := false
@@ -40,6 +39,8 @@ func _ready() -> void:
 	_code_font = SystemFont.new()
 	_code_font.font_names = PackedStringArray(CODE_FONT_NAMES)
 	_build()
+	_apply_text_size()
+	Game.text_size_changed.connect(_apply_text_size)
 	_panel.hide()
 
 
@@ -123,15 +124,39 @@ func _show_page(text: String, code := "") -> void:
 	_clear_choices()
 	_choices.hide()
 	_continue_button.hide()
+	_fit.call_deferred()
 
 
 func _show_hint(text: String) -> void:
 	_hint_label.text = text
 	_hint_box.show()
+	_fit.call_deferred()
+
+
+## Keep the box on screen: if a page is too tall at the chosen text size,
+## shrink the code first, then the text, one step at a time (never below 8).
+func _fit() -> void:
+	var chosen := Game.font_size()
+	var text_size := chosen
+	var code_size := chosen
+	var limit := get_viewport().get_visible_rect().size.y - 8
+	while true:
+		for control in [_name_label, _text, _hint_label, _continue_button]:
+			control.add_theme_font_size_override("font_size", text_size)
+		for button in _choices.get_children():
+			button.add_theme_font_size_override("font_size", text_size)
+		_code_label.add_theme_font_size_override("font_size", code_size)
+		if _panel.get_combined_minimum_size().y <= limit or (text_size <= 8 and code_size <= 8):
+			break
+		if code_size > 8 and code_size >= text_size:
+			code_size -= 1
+		else:
+			text_size -= 1
 
 
 func _wait_continue() -> void:
 	_continue_button.show()
+	_fit.call_deferred()
 	_continue_button.grab_focus.call_deferred()
 	await _picked
 
@@ -144,6 +169,7 @@ func _ask(answers: Array, code_style := true) -> String:
 		button.pressed.connect(func(): _picked.emit(answer))
 		_choices.add_child(button)
 	_choices.show()
+	_fit.call_deferred()
 	_choices.get_child(0).grab_focus.call_deferred()
 	_waiting_for_choice = true
 	var picked = await _picked
@@ -210,12 +236,11 @@ func _build() -> void:
 	_code_box.add_theme_stylebox_override("panel", _box(Color("000000"), Color("00e436")))
 	_code_label = Label.new()
 	_code_label.add_theme_font_override("font", _code_font)
-	_code_label.add_theme_font_size_override("font_size", TEXT_SIZE)
 	_code_label.add_theme_color_override("font_color", Color("00e436"))
 	_code_box.add_child(_code_label)
 	column.add_child(_code_box)
 
-	_choices = HBoxContainer.new()
+	_choices = BoxContainer.new()
 	_choices.add_theme_constant_override("separation", 6)
 	_choices.alignment = BoxContainer.ALIGNMENT_CENTER
 	column.add_child(_choices)
@@ -226,10 +251,22 @@ func _build() -> void:
 	column.add_child(_continue_button)
 
 
+## Use the text size from Settings for everything in the box. Larger sizes
+## stack answers in a column so long answers still fit.
+func _apply_text_size() -> void:
+	var size := Game.font_size()
+	for control in [_name_label, _text, _hint_label, _code_label, _continue_button]:
+		control.add_theme_font_size_override("font_size", size)
+	for button in _choices.get_children():
+		button.add_theme_font_size_override("font_size", size)
+	_choices.vertical = Game.text_size > 0
+	if is_open():
+		_fit.call_deferred()
+
+
 func _make_label(color: Color) -> Label:
 	var label := Label.new()
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.add_theme_font_size_override("font_size", TEXT_SIZE)
 	label.add_theme_color_override("font_color", color)
 	return label
 
@@ -238,7 +275,7 @@ func _make_button(text: String, code: bool) -> Button:
 	var button := Button.new()
 	button.text = text
 	button.custom_minimum_size = Vector2(0, 16)
-	button.add_theme_font_size_override("font_size", TEXT_SIZE)
+	button.add_theme_font_size_override("font_size", Game.font_size())
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if code:
 		button.add_theme_font_override("font", _code_font)

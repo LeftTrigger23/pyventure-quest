@@ -15,6 +15,7 @@ func _ready() -> void:
 	setup_screens("screenshots/tour2")
 	Game.delete_save(0)
 	Game.new_game(0, "Tester")
+	use_text_size_from_env()
 	for id in Stage1.LESSONS:
 		Game.done[id] = true
 	Game.level_id = "trail_station"

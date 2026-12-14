@@ -1,7 +1,8 @@
 extends Node
 ## Autoload "Audio": looping music per area and short sound effects.
 ## Music and sounds by Juhani Junkala (SubspaceAudio), CC0. See CREDITS.md.
-## M toggles mute; the setting is kept in user://settings.cfg.
+## M toggles mute. Mute and the music and effects volumes are kept in
+## user://settings.cfg.
 
 signal mute_changed(muted: bool)
 
@@ -24,6 +25,9 @@ const MUSIC_DB := -12.0
 const SFX_DB := -6.0
 
 var muted := false
+## Volumes from 0 to 100, set in Settings.
+var music_volume := 100
+var sfx_volume := 100
 var current_music := ""
 ## Names of every sound played, newest last (used by the automated tests).
 var played: Array[String] = []
@@ -47,7 +51,10 @@ func _ready() -> void:
 	var config := ConfigFile.new()
 	if config.load(SETTINGS_PATH) == OK:
 		muted = config.get_value("audio", "muted", false)
+		music_volume = clampi(int(config.get_value("audio", "music_volume", 100)), 0, 100)
+		sfx_volume = clampi(int(config.get_value("audio", "sfx_volume", 100)), 0, 100)
 	_apply_mute()
+	_apply_volumes()
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -89,6 +96,36 @@ func toggle_mute() -> void:
 	config.set_value("audio", "muted", muted)
 	config.save(SETTINGS_PATH)
 	mute_changed.emit(muted)
+
+
+func set_music_volume(value: int) -> void:
+	music_volume = clampi(value, 0, 100)
+	_apply_volumes()
+	_save_setting("music_volume", music_volume)
+
+
+func set_sfx_volume(value: int) -> void:
+	sfx_volume = clampi(value, 0, 100)
+	_apply_volumes()
+	_save_setting("sfx_volume", sfx_volume)
+
+
+## 100 is the normal mix; lower values turn it down; 0 is silent.
+func _apply_volumes() -> void:
+	_music_player.volume_db = _to_db(MUSIC_DB, music_volume)
+	for player in _sfx_players:
+		player.volume_db = _to_db(SFX_DB, sfx_volume)
+
+
+static func _to_db(base: float, volume: int) -> float:
+	return -80.0 if volume <= 0 else base + linear_to_db(volume / 100.0)
+
+
+func _save_setting(key: String, value) -> void:
+	var config := ConfigFile.new()
+	config.load(SETTINGS_PATH)
+	config.set_value("audio", key, value)
+	config.save(SETTINGS_PATH)
 
 
 func _apply_mute() -> void:

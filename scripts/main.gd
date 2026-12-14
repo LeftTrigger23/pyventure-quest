@@ -36,6 +36,8 @@ var _menu: Control
 var _menu_note: Label
 var _exit_unsaved_button: Button
 var _resume_button: Button
+var _menu_main: Control
+var _menu_settings: Control
 var _fade: ColorRect
 var _beacon_light: PointLight2D
 
@@ -57,7 +59,10 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel") and (not _busy or _menu.visible):
 		get_viewport().set_input_as_handled()
-		_toggle_menu(not _menu.visible)
+		if _menu.visible and _menu_settings.visible:
+			_show_menu_settings(false)
+		else:
+			_toggle_menu(not _menu.visible)
 	elif event.is_action_pressed("interact") and _can_talk():
 		get_viewport().set_input_as_handled()
 		_talk()
@@ -287,9 +292,12 @@ func _build_menu() -> void:
 	var panel := PanelContainer.new()
 	panel.add_theme_stylebox_override("panel", UI.panel_style())
 	center.add_child(panel)
+	var pages := VBoxContainer.new()
+	panel.add_child(pages)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 2)
-	panel.add_child(box)
+	pages.add_child(box)
+	_menu_main = box
 	box.add_child(UI.label("Game menu", 8, UI.ACCENT))
 	var resume := UI.button("Resume", 110, 12, 7)
 	resume.pressed.connect(_toggle_menu.bind(false))
@@ -300,9 +308,11 @@ func _build_menu() -> void:
 		Audio.play("correct")
 		_menu_note.text = "Saved!"
 		_refresh_menu())
+	var settings := UI.button("Settings", 110, 12, 7)
+	settings.pressed.connect(_show_menu_settings.bind(true))
 	box.add_child(resume)
 	box.add_child(save)
-	UI.add_settings(box, true)
+	box.add_child(settings)
 	var save_exit := UI.button("Save and exit", 110, 12, 7)
 	save_exit.pressed.connect(func():
 		save_now()
@@ -314,6 +324,28 @@ func _build_menu() -> void:
 	_menu_note = UI.label("", 7, Color("00e436"))
 	box.add_child(_menu_note)
 
+	_menu_settings = VBoxContainer.new()
+	_menu_settings.add_theme_constant_override("separation", 2)
+	_menu_settings.hide()
+	pages.add_child(_menu_settings)
+	_menu_settings.add_child(UI.label("Settings", 8, UI.ACCENT))
+	UI.add_settings(_menu_settings, true)
+	var back := UI.button("Back", 150, 12, 7)
+	back.pressed.connect(_show_menu_settings.bind(false))
+	_menu_settings.add_child(back)
+
+
+## Switch the game menu between its main page and the settings page.
+func _show_menu_settings(on: bool) -> void:
+	Audio.play("select")
+	_menu_main.visible = not on
+	_menu_settings.visible = on
+	if on:
+		_menu_settings.get_child(1).grab_focus.call_deferred()
+	else:
+		_resume_button.grab_focus.call_deferred()
+		_refresh_menu()
+
 
 func _toggle_menu(open: bool) -> void:
 	Audio.play("select")
@@ -323,6 +355,8 @@ func _toggle_menu(open: bool) -> void:
 	_menu_button.visible = not open
 	_update_talk_button()
 	if open:
+		_menu_main.show()
+		_menu_settings.hide()
 		_menu_note.text = ""
 		_refresh_menu()
 		_resume_button.grab_focus.call_deferred()

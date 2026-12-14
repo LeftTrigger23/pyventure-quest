@@ -366,12 +366,10 @@ static func _beacon(game) -> void:
 
 
 static func _gate(game) -> void:
-	var d = game.dialogue
-	d.begin("Gate")
 	if door_open():
-		d.end()
 		await game.go_to_level("citadel")
 		return
-	else:
-		await d.say("The gate is locked. Finish the lessons (%d of 6 done), or pass Root's knowledge test." % lessons_done())
+	var d = game.dialogue
+	d.begin("Gate")
+	await d.say("The gate is locked. Finish the lessons (%d of 6 done), or pass Root's knowledge test." % lessons_done())
 	d.end()

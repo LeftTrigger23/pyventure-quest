@@ -1,0 +1,134 @@
+extends "res://tests/helpers.gd"
+## Checks the title menu, save slots and the in-game menu: New game with a
+## name, Continue, Load game (name, stage, last played), the overwrite
+## warning, Settings (autosave), manual Save with autosave off, and moving a
+## v0.1 save into slot 1. Uses its own save folder; real saves are untouched.
+## Run:  godot --path . --always-on-top res://tests/menus.tscn
+
+const FOLDER := "user://test_saves/"
+var title
+var started_new = null
+var was_autosave: bool
+
+
+func _ready() -> void:
+	setup_screens("screenshots/menus")
+	was_autosave = Game.autosave
+	DirAccess.make_dir_recursive_absolute(FOLDER)
+	Game.save_folder = FOLDER
+	for n in range(0, Game.SLOTS + 1):
+		Game.delete_save(n)
+	_run.call_deferred()
+
+
+func open_title() -> void:
+	if title:
+		title.queue_free()
+		await wait(0.1)
+	title = load("res://scenes/title.tscn").instantiate()
+	title.change_scene = false
+	title.started.connect(func(is_new): started_new = is_new)
+	add_child(title)
+	await wait(0.3)
+
+
+func _run() -> void:
+	# Fresh: no saves.
+	await open_title()
+	check("no Continue without saves", not title._continue_button.visible)
+	check("Load disabled without saves", title._load_button.disabled)
+	await snap("01_title_empty")
+
+	# New game in slot 2 with a name.
+	await click(title._pages["main"].get_child(1))
+	check("slot page shows 3 empty slots", title._slot_list.get_child_count() == 3 and title._slot_list.get_child(0).text.ends_with("Empty"))
+	await click(title._slot_list.get_child(1))
+	check("name page shown", title._pages["name"].visible)
+	title._name_edit.text = "Ada Tester"
+	await tap(KEY_ENTER)
+	check("new game started", started_new == true)
+	check("slot 2 used with the name", Game.slot == 2 and Game.player_name == "Ada Tester" and Game.has_save(2), [Game.slot, Game.player_name])
+
+	# Long and blank names.
+	Game.new_game(3, "   ")
+	check("blank name becomes Player", Game.player_name == "Player")
+	Game.new_game(3, "ABCDEFGHIJKLMNOPQRST")
+	check("long name is cut to 12", Game.player_name.length() == Game.NAME_MAX)
+	Game.delete_save(3)
+
+	# Continue and Load game.
+	Game.load_game(2)
+	Game.mark_done("computer")
+	await open_title()
+	check("Continue shows the name", title._continue_button.visible and title._continue_button.text.contains("Ada Tester"), title._continue_button.text)
+	await click(title._load_button)
+	var text: String = title._slot_list.get_child(1).text
+	check("slot shows name, stage and date", text.contains("Ada Tester") and text.contains("Stage 1 · The Archive") and text.contains("Last played") and text.contains(str(Time.get_datetime_dict_from_system()["year"])), text)
+	check("empty slots can't be loaded", title._slot_list.get_child(0).disabled)
+	await snap("02_load_menu")
+	started_new = null
+	await click(title._slot_list.get_child(1))
+	check("loading slot 2 starts the game", started_new == false and Game.is_done("computer"))
+
+	# Overwrite warning.
+	await open_title()
+	await click(title._pages["main"].get_child(1))
+	await click(title._slot_list.get_child(1))
+	check("overwrite warning", title._name_note.text.contains("Ada Tester"), title._name_note.text)
+	await snap("03_overwrite")
+
+	# Settings: autosave toggle is saved.
+	await tap(KEY_ESCAPE)
+	check("Esc on the name page goes back to the slots", title._pages["slots"].visible)
+	await tap(KEY_ESCAPE)
+	check("Esc on the slots goes back to the menu", title._pages["main"].visible)
+	await click(title._pages["main"].get_child(3))
+	check("Settings page shown", title._pages["settings"].visible)
+	var toggle: Button = title._pages["settings"].get_child(1)
+	var before: bool = Game.autosave
+	await click(toggle)
+	var config := ConfigFile.new()
+	config.load(Game.SETTINGS_PATH)
+	check("autosave toggled and stored", Game.autosave != before and config.get_value("game", "autosave") == Game.autosave)
+	await snap("04_settings")
+	title.queue_free()
+
+	# In game with autosave off: progress waits for Save.
+	Game.set_autosave(false)
+	Game.load_game(2)
+	var main = load("res://scenes/main.tscn").instantiate()
+	add_child(main)
+	await wait(0.4)
+	Game.mark_done("program")
+	check("autosave off: not written yet", not FileAccess.get_file_as_string(Game.slot_path(2)).contains("program") and Game.unsaved)
+	await tap(KEY_ESCAPE)
+	check("Esc opens the game menu", main._menu.visible)
+	check("Exit without saving offered", main._exit_unsaved_button.visible)
+	await snap("05_game_menu")
+	var save_button: Button = main._resume_button.get_parent().get_child(2)
+	await click(save_button)
+	check("Save writes the file", FileAccess.get_file_as_string(Game.slot_path(2)).contains("program") and not Game.unsaved)
+	check("Saved! shown", main._menu_note.text == "Saved!")
+	await tap(KEY_ESCAPE)
+	check("Esc closes the menu", not main._menu.visible and main.player.can_move)
+
+	# Autosave on: progress is written at once.
+	Game.set_autosave(true)
+	Game.mark_done("python")
+	check("autosave on: written at once", FileAccess.get_file_as_string(Game.slot_path(2)).contains("python"))
+	main.queue_free()
+	await wait(0.2)
+
+	# A v0.1 save moves into slot 1.
+	Game.delete_save(1)
+	var old := FileAccess.open(FOLDER + "save.json", FileAccess.WRITE)
+	old.store_string(JSON.stringify({"version": 1, "done": ["computer"], "level": "trail_station", "spawn": [5, 7]}))
+	old.close()
+	Game._move_old_save()
+	var info: Dictionary = Game.slot_info(1)
+	check("v0.1 save moved to slot 1", not info.is_empty() and info["name"] == "Player" and info["level"] == "trail_station", info)
+
+	for n in range(0, Game.SLOTS + 1):
+		Game.delete_save(n)
+	Game.set_autosave(was_autosave)
+	finish()

@@ -1,7 +1,8 @@
 extends Node2D
 ## The game screen: loads a level, places the player, sends conversations to
-## the stage content (Stage1, TrailStation), and shows the HUD.
-## Esc saves and goes back to the title screen.
+## the stage content (Stage1, Stage2), and shows the HUD.
+## Esc (or the Menu button) opens the game menu: Resume, Save, settings,
+## Save and exit.
 
 const KEYS := {
 	"move_left": [KEY_LEFT, KEY_A],
@@ -13,7 +14,7 @@ const KEYS := {
 ## Where the player arrives when walking through a door into a level.
 const ARRIVALS := {
 	"archive": Vector2i(28, 11),
-	"trail_station": Vector2i(1, 7),
+	"trail_station": Vector2i(1, 11),
 }
 
 ## Set by the title screen before the scene starts.
@@ -30,7 +31,11 @@ var _dialogue_closed_at := -1000
 var _talk_button: Button
 var _title_label: Label
 var _progress_label: Label
-var _mute_button: Button
+var _menu_button: Button
+var _menu: Control
+var _menu_note: Label
+var _exit_unsaved_button: Button
+var _resume_button: Button
 var _fade: ColorRect
 var _beacon_light: PointLight2D
 
@@ -40,7 +45,6 @@ func _ready() -> void:
 	_build_hud()
 	dialogue.closed.connect(func(): _dialogue_closed_at = Time.get_ticks_msec())
 	Game.progress_changed.connect(_update_hud)
-	Audio.mute_changed.connect(func(_m): _update_hud())
 	_load_level(Game.level_id, Game.spawn_cell)
 	if start_new_game:
 		start_new_game = false
@@ -51,10 +55,9 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel") and not _busy:
+	if event.is_action_pressed("ui_cancel") and (not _busy or _menu.visible):
 		get_viewport().set_input_as_handled()
-		_save_position()
-		get_tree().change_scene_to_file("res://scenes/title.tscn")
+		_toggle_menu(not _menu.visible)
 	elif event.is_action_pressed("interact") and _can_talk():
 		get_viewport().set_input_as_handled()
 		_talk()
@@ -68,8 +71,7 @@ func _load_level(id: String, cell: Vector2i) -> void:
 	level.build(data)
 	for thing in level.things.values():
 		thing.player_nearby_changed.connect(_on_nearby)
-	var bounds := Rect2i(Vector2i(1, 1), Vector2i(data["layout"][0].length() - 2, data["layout"].size() - 2))
-	if not bounds.has_point(cell):
+	if not _is_free(data, cell):
 		cell = data["spawn"]
 	player.global_position = level.cell_to_feet(cell)
 	player.face("down")
@@ -94,15 +96,37 @@ func go_to_level(id: String) -> void:
 	tween.tween_property(_fade, "color:a", 1.0, 0.25)
 	await tween.finished
 	_load_level(id, ARRIVALS[id])
-	_save_position()
+	_note_position()
 	tween = create_tween()
 	tween.tween_property(_fade, "color:a", 0.0, 0.25)
 	await tween.finished
 
 
 func refresh_doors() -> void:
-	if Game.level_id == "archive":
-		level.set_door_open(Vector2i(29, 11), Stage1.door_open())
+	var stage = _stage()
+	for thing in level.things.values():
+		if thing.is_door:
+			level.set_door_open(Vector2i(thing.position / 16.0), stage.is_door_open(thing.id))
+
+
+## The stage script for the current level.
+func _stage():
+	return Stage2 if Game.level_id == "trail_station" else Stage1
+
+
+## True if the player can stand on `cell`: inside the map, not on a solid
+## tile, and not on a thing. Saves from older versions can point elsewhere.
+func _is_free(data: Dictionary, cell: Vector2i) -> bool:
+	var rows: Array = data["layout"]
+	if cell.y < 1 or cell.y >= rows.size() - 1 or cell.x < 1 or cell.x >= rows[0].length() - 1:
+		return false
+	var tiles: Array = Levels.LEGEND.get(rows[cell.y][cell.x], [null, null])
+	if tiles[0] == null or tiles[0] in Levels.SOLID or (tiles[1] != null and tiles[1] in Levels.SOLID):
+		return false
+	for info in data["things"]:
+		if info["cell"] == cell:
+			return false
+	return true
 
 
 func refresh_props() -> void:
@@ -122,7 +146,13 @@ func refresh_props() -> void:
 	_beacon_light.enabled = lit
 
 
-func _save_position() -> void:
+## Remember where the player stands; saved now only if autosave is on.
+func _note_position() -> void:
+	Game.spawn_cell = Vector2i(player.global_position / 16.0)
+	Game.changed()
+
+
+func save_now() -> void:
 	Game.spawn_cell = Vector2i(player.global_position / 16.0)
 	Game.save_game()
 
@@ -156,10 +186,7 @@ func _talk() -> void:
 	player.can_move = false
 	_talk_button.hide()
 	thing.face_toward(player.global_position)
-	if Game.level_id == "archive":
-		await Stage1.talk(thing.id, self)
-	else:
-		await TrailStation.talk(thing.id, self)
+	await _stage().talk(thing.id, self)
 	refresh_doors()
 	_finish_talk()
 
@@ -168,7 +195,7 @@ func _finish_talk() -> void:
 	_busy = false
 	player.can_move = true
 	_dialogue_closed_at = Time.get_ticks_msec()
-	_save_position()
+	_note_position()
 	_update_talk_button()
 
 
@@ -185,15 +212,14 @@ func _update_talk_button() -> void:
 func _update_hud() -> void:
 	var data: Dictionary = Levels.ALL.get(Game.level_id, Levels.ARCHIVE)
 	_title_label.text = data["title"]
-	var parts := []
-	if Game.level_id == "archive":
-		parts.append("Lessons %d/4" % Stage1.lessons_done())
-	if Game.is_done(Stage1.TEST_ID):
+	var stage = _stage()
+	var parts := ["Lessons %d/%d" % [stage.lessons_done(), stage.LESSONS.size()]]
+	if Game.is_done(stage.TEST_ID):
 		parts.append("Badge ✓")
-	if Game.is_done(Stage1.OPTIONAL_ID):
-		parts.append("★ Binary")
+	for id in stage.OPTIONALS:
+		if Game.is_done(id):
+			parts.append("★ " + stage.OPTIONALS[id])
 	_progress_label.text = "   ".join(parts)
-	_mute_button.text = "Sound: off" if Audio.muted else "Sound: on"
 
 
 func _build_hud() -> void:
@@ -209,15 +235,16 @@ func _build_hud() -> void:
 	_progress_label.position = Vector2(4, 12)
 	hud.add_child(_progress_label)
 
-	_mute_button = _hud_button("Sound: on")
-	_mute_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	_mute_button.offset_left = -50
-	_mute_button.offset_right = -4
-	_mute_button.offset_top = 2
-	_mute_button.offset_bottom = 12
-	_mute_button.add_theme_font_size_override("font_size", 6)
-	_mute_button.pressed.connect(Audio.toggle_mute)
-	hud.add_child(_mute_button)
+	_menu_button = _hud_button("Menu (Esc)")
+	_menu_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_menu_button.offset_left = -50
+	_menu_button.offset_right = -4
+	_menu_button.offset_top = 2
+	_menu_button.offset_bottom = 12
+	_menu_button.add_theme_font_size_override("font_size", 6)
+	_menu_button.pressed.connect(func(): if not _busy: _toggle_menu(true))
+	hud.add_child(_menu_button)
+	_build_menu()
 
 	_talk_button = _hud_button("Talk (E)")
 	_talk_button.custom_minimum_size = Vector2(44, 18)
@@ -238,6 +265,79 @@ func _build_hud() -> void:
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	fade_layer.add_child(_fade)
+
+
+# --- Game menu ----------------------------------------------------------------
+
+func _build_menu() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 10
+	add_child(layer)
+	_menu = Control.new()
+	_menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_menu.hide()
+	layer.add_child(_menu)
+	var shade := ColorRect.new()
+	shade.color = Color(0, 0, 0, 0.5)
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_menu.add_child(shade)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_menu.add_child(center)
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", UI.panel_style())
+	center.add_child(panel)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 2)
+	panel.add_child(box)
+	box.add_child(UI.label("Game menu", 8, UI.ACCENT))
+	var resume := UI.button("Resume", 110, 12, 7)
+	resume.pressed.connect(_toggle_menu.bind(false))
+	_resume_button = resume
+	var save := UI.button("Save", 110, 12, 7)
+	save.pressed.connect(func():
+		save_now()
+		Audio.play("correct")
+		_menu_note.text = "Saved!"
+		_refresh_menu())
+	box.add_child(resume)
+	box.add_child(save)
+	UI.add_settings(box, true)
+	var save_exit := UI.button("Save and exit", 110, 12, 7)
+	save_exit.pressed.connect(func():
+		save_now()
+		_exit_to_title())
+	box.add_child(save_exit)
+	_exit_unsaved_button = UI.button("Exit without saving", 110, 12, 7)
+	_exit_unsaved_button.pressed.connect(_exit_to_title)
+	box.add_child(_exit_unsaved_button)
+	_menu_note = UI.label("", 7, Color("00e436"))
+	box.add_child(_menu_note)
+
+
+func _toggle_menu(open: bool) -> void:
+	Audio.play("select")
+	_menu.visible = open
+	_busy = open
+	player.can_move = not open
+	_menu_button.visible = not open
+	_update_talk_button()
+	if open:
+		_menu_note.text = ""
+		_refresh_menu()
+		_resume_button.grab_focus.call_deferred()
+	else:
+		_dialogue_closed_at = Time.get_ticks_msec()
+
+
+func _refresh_menu() -> void:
+	# Only offered when there is something to lose: autosave off and unsaved progress.
+	_exit_unsaved_button.visible = not Game.autosave and Game.unsaved
+
+
+func _exit_to_title() -> void:
+	Audio.play("select")
+	get_tree().change_scene_to_file("res://scenes/title.tscn")
 
 
 func _hud_label(size: int) -> Label:

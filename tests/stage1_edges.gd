@@ -3,7 +3,7 @@ extends "res://tests/helpers.gd"
 ## exhibits, saying no to Byte, failing and passing the optional test (and
 ## skipping lessons by passing it), saving and loading, a damaged save,
 ## mute, the touch Talk button, movement lock, and screen sizes.
-## Run:  godot --path . res://tests/stage1_edges.tscn   (deletes the current save)
+## Run:  godot --path . res://tests/stage1_edges.tscn   (uses its own test save slot)
 
 var main: Node
 var dialogue
@@ -13,8 +13,8 @@ var level
 
 func _ready() -> void:
 	setup_screens("screenshots/edges")
-	Game.delete_save()
-	Game.new_game()
+	Game.delete_save(0)
+	Game.new_game(0, "Tester")
 	load("res://scripts/main.gd").start_new_game = true
 	main = load("res://scenes/main.tscn").instantiate()
 	add_child(main)
@@ -84,9 +84,11 @@ func _run() -> void:
 	var before := Game.done.duplicate()
 	Game.save_game()
 	Game.done = {}
-	check("load works", Game.load_game() and Game.done.keys() == before.keys(), Game.done.keys())
-	FileAccess.open(Game.SAVE_PATH, FileAccess.WRITE).store_string("not json {")
-	check("damaged save is rejected", not Game.load_game())
+	check("load works", Game.load_game(0) and Game.done.keys() == before.keys(), Game.done.keys())
+	var f := FileAccess.open(Game.slot_path(0), FileAccess.WRITE)
+	f.store_string("not json {")
+	f.close()
+	check("damaged save is rejected", not Game.load_game(0))
 	Game.done = before
 	Game.save_game()
 

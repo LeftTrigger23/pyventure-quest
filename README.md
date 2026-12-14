@@ -6,7 +6,7 @@ students. Walk around, talk to people, and solve Python challenges.
 Pyventure Quest is a fresh rebuild, in Godot 4, of the Java/LibGDX game
 **Trail Station** ([PythonTextAdventure_LibGDX](https://github.com/LeftTrigger23/PythonTextAdventure_LibGDX)).
 The LibGDX version stays as the reference. Trail Station lives on as the first
-area of this game, where Ada asks you to relight the beacon.
+area of Stage 2, where Ada asks you to relight the beacon.
 
 ## Platforms
 - **macOS:** playable now.
@@ -24,15 +24,33 @@ area of this game, where Ada asks you to relight the beacon.
   never blocks your way. Finishing it earns a star.
 - Finish the lessons, or pass the test, and the door opens to Stage 2.
 
-**Stage 2 · Trail Station** (coming soon): for now, Ada's beacon mission.
+**Stage 2 · Trail Station** (Basic Python), through the Archive door:
+- Six lessons along the road, two checks each: starting Python and the beacon
+  (Ada), variables and names (Var), data types (Flo), lists (Indy), strings
+  and tuples (Charlie), and dictionaries (Dixie).
+- An optional knowledge test at the east gate (Root): 5 questions from 12,
+  4 right earns the Stage 2 badge and also opens the gate.
+- Two optional, harder topics in the grove, behind a warning sign: other data
+  types, `None` and sets (Nona), and files (Pickle). Each earns a star.
+- The gate leads to Stage 3 · Advanced Python (coming soon).
 
-Every stage will end with an optional test and have optional, harder topics:
-1 in Stage 1, 2 in Stage 2 and 3 in Stage 3. The plan for Stage 1 is in
-[docs/stage-1-plan.md](docs/stage-1-plan.md). Progress saves automatically;
-choose **Continue** on the title screen to pick up where you left off.
+Every stage ends with an optional test and has optional, harder topics:
+1 in Stage 1, 2 in Stage 2 and 3 in Stage 3. The plans are in
+[docs/](docs/).
+
+## Saving
+- **3 save slots.** New game asks for a slot and the player's name. **Load
+  game** lists each slot's name, stage and when it was last played.
+  **Continue** opens the most recently played slot.
+- **Autosave** (on by default) saves after every lesson and door. Turn it off
+  in **Settings** on the title screen or in the game menu.
+- **Game menu** (Esc, or **Menu** at the top right): Resume, **Save**,
+  Autosave, Sound, **Save and exit**. With autosave off and unsaved progress,
+  it also offers **Exit without saving**.
+- A save from v0.1 moves into slot 1 automatically.
 
 ## Play on a Mac
-1. Download **PyventureQuest-v0.1-macOS.zip** from the
+1. Download the **macOS zip** (for example PyventureQuest-v0.1-macOS.zip) from the
    [latest release](https://github.com/LeftTrigger23/pyventure-quest/releases/latest).
 2. Double-click the zip to unzip it, and move **Pyventure Quest.app** to
    Applications if you like.
@@ -64,35 +82,30 @@ Or open Godot, choose **Import**, pick this folder's `project.godot`, and press 
 | Talk, read or open (when next to it) | E, Space or Enter | Tap the button at the bottom right |
 | Choose an answer | 1, 2 or 3 | Tap the answer |
 | Continue | Enter or Space | Tap **Continue** |
-| Sound on/off | M | Tap **Sound** at the top right |
-| Save and go to the title screen | Esc | |
+| Sound on/off | M | Game menu → Sound |
+| Game menu (save, settings, exit) | Esc | Tap **Menu** at the top right |
 
 ## Automated tests
-`tests/stage1_tour.tscn` plays all of Stage 1 from a new game (lessons,
-exhibits, the optional binary topic and test, the door) and lights the beacon
-at Trail Station. It prints PASS/FAIL for each check, exits with code 1 if any
-fail, and saves screenshots to
-`~/Library/Application Support/Godot/app_userdata/Pyventure Quest/screenshots/tour/`.
-Keep the mouse off the test window while it runs. Note: the test deletes the
-current save.
+Each test prints PASS/FAIL for every check, exits with code 1 if any fail, and
+uses its own save slot or folder, so real saves are never touched. Run them
+with `--always-on-top`: macOS slows down a game window hidden behind other
+windows, which can stall a test. Keep the mouse off the test window.
+
+| Test | What it checks |
+|---|---|
+| `tests/stage1_tour.tscn` | All of Stage 1 from a new game, then the door to Trail Station |
+| `tests/stage1_edges.tscn` | Stage 1's other paths: locked door, wrong answers, Hex before the exhibits, saying no to Byte, failing then passing the test, save/load and a damaged save, mute, touch Talk, long text on several screen sizes |
+| `tests/stage2_tour.tscn` | All of Stage 2: the locked gate, six lessons, the beacon, both optional topics, Root's test, the gate and the door back |
+| `tests/stage2_edges.tscn` | Stage 2's other paths: wrong answers, saying no to Nona and Pickle, failing then passing Root's test, an old v0.1 save position, long code on several screen sizes |
+| `tests/menus.tscn` | Title menu, save slots, names, Load game, overwrite warning, Settings, the game menu, manual Save with autosave off, moving a v0.1 save |
+| `tests/quit_check.tscn` | Closing the game while music plays prints no leak warnings |
 
 ```bash
-godot --path ~/Projects/PyventureQuest res://tests/stage1_tour.tscn
+godot --path ~/Projects/PyventureQuest --always-on-top res://tests/stage2_tour.tscn
 ```
 
-`tests/stage1_edges.tscn` checks the paths the tour skips: the locked door,
-wrong answers and hints, Hex before the exhibits, saying no to Byte, failing
-and then passing the test (which opens the door without the lessons), saving,
-loading and a damaged save, mute, the touch Talk button, movement locked
-during dialogue, and long text on different screen sizes.
-
-```bash
-godot --path ~/Projects/PyventureQuest res://tests/stage1_edges.tscn
-```
-
-`tests/quit_check.tscn` closes the game while music plays and should print no
-"leaked" or "still in use" warnings. (The test runners above quit directly,
-so they may still print that warning; it does not affect play.)
+Screenshots go to
+`~/Library/Application Support/Godot/app_userdata/Pyventure Quest/screenshots/`.
 
 ## Export
 `export_presets.cfg` has presets for macOS, and for Windows, Android and iOS
@@ -127,16 +140,17 @@ assets/art/tiny16/   pixel art (see CREDITS.md)
 assets/audio/        music and sound effects (see CREDITS.md)
 docs/                stage plans
 scenes/              title, game and player scenes
-scripts/             game code: levels.gd (maps), stage1.gd (Stage 1 lessons),
-                     trail_station.gd, missions.gd (Python challenges)
-shaders/             palette swap for recoloured characters
+scripts/             game code: levels.gd (maps), stage1.gd and stage2.gd
+                     (lessons), stage_tools.gd (tests, optional topics),
+                     missions.gd (Python challenges), game_state.gd (saves),
+                     title.gd and ui.gd (menus)
 tests/               automated tests
 ```
 
 ## Adding content
 Maps are text layouts in `scripts/levels.gd`; each character is one tile.
 Characters, exhibits, signs and doors go in a level's `things` list, and what
-they say lives in the stage's script (for example `scripts/stage1.gd`).
+they say lives in the stage's script (for example `scripts/stage2.gd`).
 
 ## Credits
 See [CREDITS.md](CREDITS.md). Art: Tiny 16: Basic by Lanea Zimmerman, CC-BY 4.0.

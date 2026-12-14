@@ -16,6 +16,8 @@ const LESSON_NAMES := {
 const EXHIBITS := ["abacus", "engine", "eniac", "hopper", "pc", "python"]
 const TEST_ID := "stage1_test"
 const OPTIONAL_ID := "binary"
+## Optional topics and the name shown on the HUD when finished.
+const OPTIONALS := {"binary": "Binary"}
 const TEST_LENGTH := 5
 const PASS_MARK := 4
 
@@ -27,6 +29,11 @@ static func lessons_done() -> int:
 ## The door to Stage 2 opens when the lessons are done or the test is passed.
 static func door_open() -> bool:
 	return lessons_done() == LESSONS.size() or Game.is_done(TEST_ID)
+
+
+## Whether a door in this stage's level is open.
+static func is_door_open(id: String) -> bool:
+	return door_open() if id == "archive_door" else true
 
 
 static func intro(game) -> void:
@@ -215,25 +222,7 @@ static func _sudo(game) -> void:
 
 
 static func run_test(game) -> void:
-	var d = game.dialogue
-	var questions := TEST_QUESTIONS.duplicate()
-	questions.shuffle()
-	questions = questions.slice(0, TEST_LENGTH)
-	var right := 0
-	var review := []
-	for i in questions.size():
-		var q: Dictionary = questions[i]
-		if await d.quiz(q, "Question %d of %d" % [i + 1, questions.size()]):
-			right += 1
-		elif not LESSON_NAMES[q["lesson"]] in review:
-			review.append(LESSON_NAMES[q["lesson"]])
-	if right >= PASS_MARK:
-		Audio.play("fanfare")
-		Game.mark_done(TEST_ID)
-		await d.say("You got %d of %d. You earned the Stage 1 badge! The door is open for you." % [right, questions.size()])
-		game.refresh_doors()
-	else:
-		await d.say("You got %d of %d. You need %d. Have another look at: %s. Then try again any time!" % [right, questions.size(), PASS_MARK, ", ".join(review)])
+	await StageTools.run_test(game, TEST_QUESTIONS, TEST_LENGTH, PASS_MARK, TEST_ID, "Stage 1 badge", LESSON_NAMES)
 
 
 # --- Optional, harder topic: binary -----------------------------------------
@@ -252,9 +241,7 @@ static func _byte(game) -> void:
 		await d.say("Bloop! You're a binary pro now. 101 high-fives!")
 		d.end()
 		return
-	var go: bool = await d.confirm("Bloop! I'm Byte. Want to try the optional binary challenge? It's a bit harder than the main lessons.", "Yes, let's go", "Not now")
-	if not go:
-		await d.say("No problem. I'll be here whenever you want to try!")
+	if not await StageTools.offer_optional(d, "Bloop! I'm Byte. Want to try the optional binary challenge? It's a bit harder than the main lessons."):
 		d.end()
 		return
 	await d.say("Deep down, computers store everything as bits. A bit is a 0 or a 1, like a switch that's off or on.")
@@ -277,9 +264,7 @@ static func _byte(game) -> void:
 		"concept": "int(text, 2)", "explanation": "The 2 tells Python the text is in base 2 (binary).",
 		"example": "print(int('1010', 2))  # 10",
 	})
-	Audio.play("fanfare")
-	Game.mark_done(OPTIONAL_ID)
-	await d.say("You did it! You earned the binary star. ★")
+	await StageTools.award_star(d, OPTIONAL_ID, "You did it! You earned the binary star. ★")
 	d.end()
 
 

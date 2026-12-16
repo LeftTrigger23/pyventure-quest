@@ -457,7 +457,7 @@ func _hud_button(text: String) -> Button:
 	button.focus_mode = Control.FOCUS_NONE
 	button.add_theme_font_size_override("font_size", 8)
 	button.add_theme_constant_override("icon_max_width", 10)
-	button.expand_icon = true
+	button.expand_icon = false
 	button.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	return button
 

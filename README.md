@@ -12,6 +12,8 @@ area of Stage 2, where Ada asks you to relight the beacon.
 - **macOS:** playable now.
 - **Windows:** a build is made (64-bit, `PyventureQuest.exe`), but it hasn't
   been tested on a real Windows PC yet.
+  [docs/windows-testing.md](docs/windows-testing.md) is a prompt for a
+  Claude Code session on a Windows PC to set it up and test it.
 - **Android and iOS:** coming soon. Export presets exist, but these builds are
   not tested yet.
 - **Controllers:** Xbox, DualShock 4 (PS4) and DualSense (PS5), over USB or

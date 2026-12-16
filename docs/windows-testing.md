@@ -1,5 +1,14 @@
 # Windows test prompt
 
+**Re-testing after an update?** Pull the latest code (`git pull`), then rerun
+step 2 (add `resolutions` to the test list), step 3 and these hand checks:
+the window opens at 1920×1080 on a 2560×1440 screen; Settings → Window
+cycles through the sizes and Full screen, and F11 and Alt+Enter switch full
+screen; closing with X (autosave off, unsaved progress) shows the "Quit
+without saving?" box, also mid-conversation; the mouse pointer hides while
+the controller is used and comes back when the mouse moves; the app icon
+shows in Explorer and the taskbar. Add the results to the report.
+
 Paste everything below the line into a new Claude Code session on the Windows
 PC. It assumes the PC has nothing set up yet except the Claude desktop app.
 
@@ -45,7 +54,7 @@ keep the mouse off it, and run them one at a time.
 ```powershell
 $godot = "<full path to the Godot .exe>"
 $proj = "<project folder>"
-foreach ($t in "stage1_tour","stage1_edges","stage2_tour","stage2_edges","stage3_tour","stage3_edges","menus","controller","settings") {
+foreach ($t in "stage1_tour","stage1_edges","stage2_tour","stage2_edges","stage3_tour","stage3_edges","menus","controller","settings","resolutions") {
   & $godot --path $proj --always-on-top --position 0,0 "res://tests/$t.tscn" 2>&1 | Select-String -Pattern "^FAIL|^RESULT|SCRIPT ERROR"
 }
 & $godot --path $proj --always-on-top "res://tests/quit_check.tscn" 2>&1 | Select-String -Pattern "leak|still in use|ERROR"

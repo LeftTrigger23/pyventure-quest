@@ -169,12 +169,24 @@ func _run() -> void:
 	Input.parse_input_event(release)
 	await wait(0.3)
 	check("touchpad click keeps controller hints", Controls.last_kind == "xbox", Controls.last_kind)
+	check("pointer hidden while the controller is used", Input.mouse_mode == Input.MOUSE_MODE_HIDDEN)
 	main._toggle_menu(false)
+	await wait(0.4)
+
+	# Moving the mouse brings the pointer back.
+	var motion := InputEventMouseMotion.new()
+	motion.position = Vector2(100, 100)
+	motion.relative = Vector2(12, 0)
+	Input.parse_input_event(motion)
 	await wait(0.1)
+	check("mouse movement shows the pointer", Input.mouse_mode == Input.MOUSE_MODE_VISIBLE and Controls.last_kind == "keyboard", Controls.last_kind)
+	await pad_tap(JOY_BUTTON_X)
+	check("controller hides it again", Input.mouse_mode == Input.MOUSE_MODE_HIDDEN)
 
 	# Back to the keyboard.
 	await tap(KEY_LEFT)
 	check("keyboard hint again", main._menu_button.text == "Menu (Esc)", main._menu_button.text)
+	check("keyboard shows the pointer", Input.mouse_mode == Input.MOUSE_MODE_VISIBLE)
 	Game.delete_save(0)
 	finish()
 

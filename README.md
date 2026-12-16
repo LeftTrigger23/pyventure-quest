@@ -64,6 +64,9 @@ Every stage ends with an optional test and has optional, harder topics:
 - **Game menu** (Esc, or **Menu** at the top right): Resume, **Save**,
   Settings, **Save and exit**. With autosave off and unsaved progress, it also
   offers **Exit without saving**.
+- **Closing the window** (or Cmd+Q) with autosave off and unsaved progress
+  asks first: **Save and quit**, **Quit without saving** or **Keep playing**,
+  even in the middle of a conversation. Closing again quits.
 
 ## Settings
 On the title screen, or in the game menu (Esc → Settings):
@@ -71,6 +74,13 @@ On the title screen, or in the game menu (Esc → Settings):
   lesson text. At the larger sizes, answers are stacked in a column.
 - **Music** and **Effects** volume sliders (0–100%).
 - **Sound** on/off (also the M key) and **Autosave** on/off.
+- **Window** (Mac and Windows): **Fit screen** (the default: the largest
+  sharp size that fits), 960×540, 1280×720, 1600×900, 1920×1080, 2560×1440
+  or 3840×2160 (sizes bigger than the screen are left out), or **Full
+  screen**. F11 or Alt+Enter switches full screen on and off. The game is
+  drawn at 320×180 and scaled by whole numbers, so pixels stay sharp; on
+  1366×768, 16:10, 4:3 and ultrawide screens it shows a little more of the
+  map instead of stretching.
 - **Text speed:** Instant, Fast or Slow. With Fast or Slow, the first press of
   Continue shows the whole page.
 - **Font:** Standard or OpenDyslexic, a font designed for readers with dyslexia.
@@ -121,7 +131,8 @@ Or open Godot, choose **Import**, pick this folder's `project.godot`, and press 
 | Pointer | Mouse | | Touchpad: slide to move, press to click | |
 
 Keys can be changed in Settings → Controls. On-screen hints switch to the
-controller's button icons as soon as a controller is used.
+controller's button icons as soon as a controller is used, and the mouse
+pointer hides until the mouse or keyboard is used again.
 
 ## Automated tests
 Each test prints PASS/FAIL for every check, exits with code 1 if any fail, and
@@ -140,7 +151,8 @@ windows, which can stall a test. Keep the mouse off the test window.
 | `tests/menus.tscn` | Title menu, save slots, names, Load game, overwrite warning, Settings, the game menu, manual Save with autosave off, moving a v0.1 save |
 | `tests/quit_check.tscn` | Closing the game while music plays prints no leak warnings |
 | `tests/controller.tscn` | Controller support: which names count as Xbox, DualShock 4 or DualSense, walking with the stick and D-pad, a whole lesson with only the controller, the menu with Menu/Options and B, sound with View/Share, button-icon hints, and the controls page with its tabs |
-| `tests/settings.tscn` | Text speed, high contrast, the OpenDyslexic font, changing keys (swaps, refused keys, cancel, reset), the touchpad click, and that both settings pages fit in every look. Puts your own settings file back afterwards |
+| `tests/settings.tscn` | Text speed, high contrast, the OpenDyslexic font, changing keys (swaps, refused keys, cancel, reset), the touchpad click, the Window setting and F11 full screen, and that both settings pages fit in every look. Puts your own settings file back afterwards |
+| `tests/resolutions.tscn` | Every screen at 12 window sizes (720p to 4K, 1366×768, 16:10, 4:3, ultrawide): title menu, settings, credits, HUD, game menu, Controls page tabs, quit box and a dialogue page with code all fit |
 
 ```bash
 godot --path ~/Projects/PyventureQuest --always-on-top res://tests/stage2_tour.tscn
@@ -199,13 +211,18 @@ keystores, `.p12`, provisioning profiles) are kept out of git by `.gitignore`.
 ```
 assets/art/tiny16/   pixel art (see CREDITS.md)
 assets/audio/        music and sound effects (see CREDITS.md)
-docs/                stage plans
+assets/controls/     controller pictures and button icons (see CREDITS.md)
+assets/fonts/        the OpenDyslexic font (see CREDITS.md)
+assets/icon.png      the app icon, built by tools/make_icon.gd
+docs/                stage plans, Windows test prompt
 scenes/              title, game and player scenes
 scripts/             game code: levels.gd (maps), stage1.gd and stage2.gd
                      and stage3.gd (lessons), stage_tools.gd (tests, optional topics),
                      missions.gd (Python challenges), game_state.gd (saves),
-                     title.gd and ui.gd (menus)
+                     title.gd and ui.gd (menus), controls.gd and
+                     controls_page.gd (keys, controllers), look.gd (font, contrast)
 tests/               automated tests
+tools/               make_icon.gd (left out of builds)
 ```
 
 ## Adding content

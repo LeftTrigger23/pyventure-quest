@@ -11,11 +11,18 @@ var started_new = null
 var was_autosave: bool
 var was_text_size: int
 var was_volumes: Array
+## The player's settings file, put back when the test ends, even if it
+## quits early.
+var settings_backup := ""
 
 
 func _ready() -> void:
 	setup_screens("screenshots/menus")
+	use_text_size_from_env()
+	settings_backup = FileAccess.get_file_as_string("user://settings.cfg")
 	was_autosave = Game.autosave
+	# The test expects the default: autosave on.
+	Game.set_autosave(true)
 	was_text_size = Game.text_size
 	was_volumes = [Audio.music_volume, Audio.sfx_volume]
 	DirAccess.make_dir_recursive_absolute(FOLDER)
@@ -42,6 +49,13 @@ func _run() -> void:
 	check("no Continue without saves", not title._continue_button.visible)
 	check("Load disabled without saves", title._load_button.disabled)
 	await snap("01_title_empty")
+
+	# Credits: everything on screen, including Back.
+	title._show("credits")
+	await wait(0.2)
+	await snap("01b_credits")
+	await check_page_fits("credits", "credits")
+	title._show("main")
 
 	# New game in slot 2 with a name.
 	await click(title._pages["main"].get_child(1))
@@ -146,16 +160,46 @@ func _run() -> void:
 	await tap(KEY_ESCAPE)
 	check("Esc closes the menu", not main._menu.visible and main.player.can_move)
 
-	# Quitting with autosave off and unsaved progress warns once.
+	# Closing the window (X or Cmd+Q) with autosave off and unsaved progress.
+	# This goes the real way: a close request to every node, which Audio
+	# passes to the current scene.
 	Game.mark_done("history")
 	check("unsaved progress pending", Game.unsaved and not Game.autosave)
-	check("first quit is held", main.allow_quit() == false)
-	check("menu opens with a warning", main._menu.visible and main._menu_note.text.begins_with("Unsaved"), main._menu_note.text)
+	var scene_before := get_tree().current_scene
+	main.reparent(get_tree().root)
+	get_tree().current_scene = main
+	var quits := [0]
+	main.quit_box.quit_game = func(): quits[0] += 1
+	get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
 	await wait(0.2)
-	check("warning fits on screen", Rect2(Vector2.ZERO, get_viewport().get_visible_rect().size).encloses(main._menu_main.get_global_rect()))
-	await snap("07_quit_warning")
-	check("second quit is allowed", main.allow_quit() == true)
+	check("first close shows the quit box and pauses", main.quit_box.visible and get_tree().paused and quits[0] == 0)
+	var box_panel: Control = main.quit_box.find_child("SaveQuit", true, false).get_parent().get_parent()
+	check("quit box fits on screen", Rect2(Vector2.ZERO, get_viewport().get_visible_rect().size).encloses(box_panel.get_global_rect()))
+	await snap("07_quit_box")
 	await tap(KEY_ESCAPE)
+	check("Esc keeps playing", not main.quit_box.visible and not get_tree().paused and quits[0] == 0)
+
+	# Mid-conversation: still warns, above the dialogue box.
+	main.dialogue.begin("Tester")
+	get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
+	await wait(0.2)
+	check("close mid-conversation still warns", main.quit_box.visible and quits[0] == 0)
+	check("quit box is above the dialogue", main.quit_box.layer > main.dialogue.layer)
+	await snap("07b_quit_box_in_conversation")
+	get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
+	check("closing again quits", quits[0] == 1)
+	main.quit_box.close()
+	main.dialogue.end()
+
+	# Save and quit saves first.
+	Game.mark_done("variables")
+	get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
+	await wait(0.2)
+	await click(main.quit_box.find_child("SaveQuit", true, false))
+	check("Save and quit saves, then quits", quits[0] == 2 and not Game.unsaved and FileAccess.get_file_as_string(Game.slot_path(2)).contains("variables"))
+	main.quit_box.close()
+	main.reparent(self)
+	get_tree().current_scene = scene_before
 
 	# Autosave on: progress is written at once.
 	Game.set_autosave(true)
@@ -204,3 +248,9 @@ func find_button(root: Node, prefix: String) -> Button:
 		if node.text.begins_with(prefix):
 			return node
 	return null
+
+
+func _exit_tree() -> void:
+	if settings_backup != "":
+		var file := FileAccess.open("user://settings.cfg", FileAccess.WRITE)
+		file.store_string(settings_backup)

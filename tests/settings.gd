@@ -150,8 +150,17 @@ func _run() -> void:
 	await wait(0.2)
 	var resume: Button = main._resume_button
 	var centre := resume.get_global_rect().get_center()
-	Input.warp_mouse(get_viewport().get_screen_transform() * centre)
-	await wait(0.2)
+	var target := get_viewport().get_screen_transform() * resume.get_global_rect()
+	# Moving the pointer can take a moment to land (seen on Windows at 150%
+	# scaling), so wait until the game sees it over Resume.
+	var landed := false
+	for attempt in 10:
+		Input.warp_mouse(get_viewport().get_screen_transform() * centre)
+		await wait(0.1)
+		if target.has_point(Controls._pointer_in_window(get_window())):
+			landed = true
+			break
+	check("pointer moved over Resume", landed, [Controls._pointer_in_window(get_window()), target])
 	var press := InputEventJoypadButton.new()
 	press.button_index = JOY_BUTTON_TOUCHPAD
 	press.pressed = true
@@ -162,6 +171,39 @@ func _run() -> void:
 	Input.parse_input_event(release)
 	await wait(0.3)
 	check("touchpad press clicks Resume", not main._menu.visible)
+
+	# Window size: cycle the button, pick a size, full screen with F11.
+	var before_window := Game.window_choice
+	Game.window_changes_in_tests = true
+	main._toggle_menu(true)
+	main._show_menu_settings(true)
+	await wait(0.2)
+	var window_button: Button = main._menu_settings.find_child("Window", true, false)
+	check("Window button shown", window_button != null and window_button.is_visible_in_tree())
+	var choices := Game.window_choices()
+	check("choices: fit screen, sizes, full screen", choices[0] == "auto" and choices[-1] == "fullscreen" and choices.has("1280x720"), choices)
+	Game.set_window("auto")
+	await wait(0.2)
+	await click(window_button)
+	await wait(0.4)
+	check("Window button moves to the next choice", Game.window_choice == choices[1] and window_button.text == "Window: " + Game.window_label(choices[1]), window_button.text)
+	Game.set_window("1600x900")
+	await wait(0.4)
+	check("1600x900 sets the window size", DisplayServer.window_get_size() == Vector2i(1600, 900), DisplayServer.window_get_size())
+	check("the choice is saved", ConfigFile.new().load(Game.SETTINGS_PATH) == OK and FileAccess.get_file_as_string(Game.SETTINGS_PATH).contains("window=\"1600x900\""))
+	await tap(KEY_F11)
+	await wait(1.5)
+	check("F11 goes full screen", get_window().mode == Window.MODE_FULLSCREEN and window_button.text == "Window: Full screen", [get_window().mode, window_button.text])
+	await snap("09_fullscreen")
+	check("menu fits in full screen", Rect2(Vector2.ZERO, get_viewport().get_visible_rect().size).grow(0.5).encloses(main._menu_settings.get_global_rect()))
+	await tap(KEY_F11)
+	await wait(1.5)
+	check("F11 again goes back to 1600x900", get_window().mode == Window.MODE_WINDOWED and DisplayServer.window_get_size() == Vector2i(1600, 900), [get_window().mode, DisplayServer.window_get_size()])
+	Game.set_window(before_window)
+	Game.window_changes_in_tests = false
+	DisplayServer.window_set_size(Vector2i(1280, 720))
+	main._toggle_menu(false)
+	await wait(0.3)
 
 	# Put the player's own settings back.
 	Game.text_speed = before[0]

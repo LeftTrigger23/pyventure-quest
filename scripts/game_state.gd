@@ -61,39 +61,113 @@ func _ready() -> void:
 	text_speed = clampi(int(config.get_value("display", "text_speed", 0)), 0, TEXT_SPEEDS.size() - 1)
 	font_choice = clampi(int(config.get_value("display", "font", 0)), 0, FONTS.size() - 1)
 	high_contrast = bool(config.get_value("display", "high_contrast", false))
+	window_choice = str(config.get_value("display", "window", "auto"))
+	if window_choice != "fullscreen":
+		_windowed_choice = window_choice
 	Controls.load_keys(config)
 	Controls.setup()
 	Look.apply(get_tree().root)
-	_fit_window.call_deferred()
+	apply_window.call_deferred()
 	_move_old_save()
 
 
-## Make sure the window fits on small screens (a 1366x768 laptop can't show
-## 1280x720 plus a title bar and taskbar): use the largest whole-number scale
-## of 320x180 that fits the usable screen area, so pixels stay sharp.
-func _fit_window() -> void:
-	if not OS.has_feature("pc") or DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_WINDOWED:
+## Common window sizes, all whole-number scales of the game's 320x180, so the
+## pixels stay sharp: 3x, 4x (720p), 5x (900p), 6x (1080p), 8x (1440p) and
+## 12x (4K). Other screens (1366x768, 16:10, 4:3, ultrawide) work too: the
+## game shows a little more of the map instead of stretching.
+const WINDOW_SIZES := [Vector2i(960, 540), Vector2i(1280, 720), Vector2i(1600, 900),
+	Vector2i(1920, 1080), Vector2i(2560, 1440), Vector2i(3840, 2160)]
+## Room left for the title bar when checking that a window fits.
+const TITLE_BAR := 40
+
+## "auto" (fit the screen), a size such as "1920x1080", or "fullscreen".
+var window_choice := "auto"
+## The last windowed choice, for leaving full screen with F11.
+var _windowed_choice := "auto"
+## Tests leave the window alone unless they set this.
+var window_changes_in_tests := false
+
+
+## The window choices this screen can show: auto, the sizes that fit, and
+## full screen.
+func window_choices() -> Array:
+	var usable := DisplayServer.screen_get_usable_rect(get_window().current_screen).size
+	var choices := ["auto"]
+	for size in WINDOW_SIZES:
+		if size.x <= usable.x and size.y + TITLE_BAR <= usable.y:
+			choices.append("%dx%d" % [size.x, size.y])
+	choices.append("fullscreen")
+	return choices
+
+
+func window_label(choice: String) -> String:
+	match choice:
+		"auto": return "Fit screen"
+		"fullscreen": return "Full screen"
+	return choice.replace("x", "×")
+
+
+## Choose a window size or full screen, save it and apply it.
+func set_window(choice: String) -> void:
+	window_choice = choice
+	if choice != "fullscreen":
+		_windowed_choice = choice
+	var config := ConfigFile.new()
+	config.load(SETTINGS_PATH)
+	config.set_value("display", "window", choice)
+	config.save(SETTINGS_PATH)
+	apply_window()
+
+
+## Apply window_choice. "auto" picks the largest sharp size that fills at
+## most 85% of the screen (a 1366x768 laptop gets 960x540, a 2560x1440
+## screen 1920x1080). A saved size that no longer fits (another screen)
+## falls back to auto. Tests keep their 1280x720 window.
+func apply_window() -> void:
+	if not OS.has_feature("pc"):
+		return
+	var scene := get_tree().current_scene
+	if scene and scene.scene_file_path.begins_with("res://tests/") and not window_changes_in_tests:
 		return
 	var window := get_window()
+	if window_choice == "fullscreen":
+		window.mode = Window.MODE_FULLSCREEN
+		return
+	if window.mode != Window.MODE_WINDOWED:
+		window.mode = Window.MODE_WINDOWED
 	var usable := DisplayServer.screen_get_usable_rect(window.current_screen)
-	var title_bar := 40
-	var scale := mini(usable.size.x / 320, (usable.size.y - title_bar) / 180)
-	scale = clampi(scale, 1, 4)
-	var wanted := Vector2i(320 * scale, 180 * scale)
-	if window.size.x > wanted.x or window.size.y > wanted.y:
+	var wanted := Vector2i.ZERO
+	if window_choice in window_choices():
+		var parts := window_choice.split("x")
+		if parts.size() == 2:
+			wanted = Vector2i(int(parts[0]), int(parts[1]))
+	if wanted == Vector2i.ZERO:
+		var scale := mini(int(usable.size.x * 0.85 / 320), int((usable.size.y - TITLE_BAR) * 0.85 / 180))
+		scale = clampi(scale, 1, 8)
+		wanted = Vector2i(320 * scale, 180 * scale)
+	if window.size != wanted:
 		window.size = wanted
-		window.position = usable.position + (usable.size - wanted) / 2 + Vector2i(0, title_bar / 2)
+		window.position = usable.position + (usable.size - wanted) / 2 + Vector2i(0, TITLE_BAR / 2)
 
 
 ## Notice whether the keyboard or a controller is in use, for button hints.
 func _input(event: InputEvent) -> void:
+	# F11 (or Alt+Enter) switches full screen on and off.
+	if event is InputEventKey and event.pressed and not event.echo and OS.has_feature("pc"):
+		if event.keycode == KEY_F11 or (event.keycode == KEY_ENTER and event.alt_pressed):
+			get_viewport().set_input_as_handled()
+			set_window(_windowed_choice if window_choice == "fullscreen" else "fullscreen")
+			display_changed.emit()
+			return
 	if Controls.note_event(event):
+		Controls.update_pointer()
 		input_kind_changed.emit()
 	Controls.touchpad_click(event, get_viewport())
 
 
 func _process(_delta: float) -> void:
 	if Controls.touchpad_move(get_window()):
+		Controls.update_pointer()
 		input_kind_changed.emit()
 
 

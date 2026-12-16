@@ -30,7 +30,7 @@ const KEY_ACTION_NAMES := {
 }
 ## Keys that can't be chosen: they already do something fixed.
 const RESERVED_KEYS := [KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_SPACE, KEY_ENTER,
-	KEY_KP_ENTER, KEY_1, KEY_2, KEY_3, KEY_KP_1, KEY_KP_2, KEY_KP_3, KEY_TAB]
+	KEY_KP_ENTER, KEY_1, KEY_2, KEY_3, KEY_KP_1, KEY_KP_2, KEY_KP_3, KEY_TAB, KEY_F11]
 ## How far the pointer moves for a full swipe across the touchpad, as a share
 ## of the window's width.
 const TOUCHPAD_SPEED := 1.2
@@ -61,10 +61,12 @@ const KIND_NAMES := {"keyboard": "Keyboard", "xbox": "Xbox", "ps4": "DualShock 4
 const KIND_TITLES := {"keyboard": "Keyboard and mouse", "xbox": "Xbox controller",
 	"ps4": "DualShock 4 (PS4)", "ps5": "DualSense (PS5)"}
 const PICTURES := {
-	"xbox": "res://assets/controls/controller_xboxseries.png",
-	"ps4": "res://assets/controls/controller_playstation4.png",
-	"ps5": "res://assets/controls/controller_playstation5.png",
+	"xbox": "res://assets/controls/controller_xboxseries.svg",
+	"ps4": "res://assets/controls/controller_playstation4.svg",
+	"ps5": "res://assets/controls/controller_playstation5.svg",
+	"keyboard": "res://assets/controls/keyboard.svg",
 }
+const MOUSE_PICTURE := "res://assets/controls/mouse.svg"
 ## The icon for each button on each controller.
 const ICONS := {
 	"xbox": {
@@ -263,6 +265,11 @@ static func note_event(event: InputEvent) -> bool:
 		# A click sent by the touchpad (touchpad_click) is still the controller.
 		if Time.get_ticks_msec() - _touchpad_pressed_at > 300:
 			kind = "keyboard"
+	elif event is InputEventMouseMotion:
+		# Moving the mouse brings the pointer back; the touchpad's own pointer
+		# moves (touchpad_move) and tiny jitters don't count.
+		if event.relative.length() > 2.0 and Time.get_ticks_msec() - _touchpad_pressed_at > 300:
+			kind = "keyboard"
 	elif event is InputEventJoypadButton:
 		kind = kind_of_device(event.device)
 	elif event is InputEventJoypadMotion and absf(event.axis_value) > 0.5:
@@ -273,8 +280,16 @@ static func note_event(event: InputEvent) -> bool:
 	return true
 
 
+## Hide the mouse pointer while a controller is in use (the touchpad too);
+## show it again for the keyboard and mouse.
+static func update_pointer() -> void:
+	var mode := Input.MOUSE_MODE_VISIBLE if last_kind == "keyboard" else Input.MOUSE_MODE_HIDDEN
+	if Input.mouse_mode != mode:
+		Input.mouse_mode = mode
+
+
 static func icon(kind: String, button: String) -> Texture2D:
 	if not ICONS.has(kind) or ICONS[kind].get(button, "") == "":
 		return null
 	# load() reuses textures that are already loaded.
-	return load("res://assets/controls/%s.png" % ICONS[kind][button])
+	return load("res://assets/controls/%s.svg" % ICONS[kind][button])

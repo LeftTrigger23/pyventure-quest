@@ -10,6 +10,149 @@ works and its file details are correct. Hand checks 1–7 and 9 were OK. Check 8
 warning didn't appear when the player closed the window. Two feature requests for
 both builds are at the end.
 
+The **re-test after the fixes** (`main` at `ba9053b`) is the next section. The
+first test run follows it, unchanged.
+
+---
+
+## Re-test after the fixes — `main` at `ba9053b`
+
+Same PC, same Godot. I pulled 5 commits: `9bc4ae5`, `2c84278`, `eeee1bc`,
+`c398194` and `ba9053b`. The new `.gitattributes` works: after the import,
+`git status` is clean.
+
+**Summary:** every automated test passes, though four checks are unreliable
+(details below). The close warning now works, also mid-conversation. The pointer
+hides while a controller is in use, and the bigger window and the app icon work.
+Four new problems or requests for the Mac session are listed at the end of this
+section.
+
+### Automated tests
+
+The import printed no `SCRIPT ERROR`, `Parse Error`, `ERROR` or `WARNING` lines.
+
+| Test | First run | Repeats |
+|---|---|---|
+| stage1_tour, stage1_edges, stage2_tour, stage2_edges, stage3_tour, stage3_edges, menus, resolutions *(new)* | PASS | — |
+| controller | PASS | 2 more: PASS |
+| settings | **FAIL** (2 checks) | 6 more: all PASS |
+| quit_check | PASS (no `leak` / `still in use` / `ERROR`) | — |
+| stage1_tour, stage2_tour, stage3_tour, hardest look | PASS | — |
+| controller, hardest look | **FAIL** (3 checks) | 3 more: all PASS |
+
+These checks failed only on the first run:
+
+```
+FAIL  touchpad press clicks Resume  
+FAIL  Window button moves to the next choice  Window: Fit screen
+RESULT: FAIL (2 failures)
+```
+```
+FAIL  using a controller now  keyboard
+FAIL  controller hint on Menu  Menu (Esc)
+FAIL  talk hint shows the A icon  Talk (E)
+RESULT: FAIL (3 failures)
+```
+
+**Probable cause: the tests can't ignore the real mouse.** `Controls.note_event`
+(`controls.gd:268-272`) now switches back to `keyboard` when the mouse moves more
+than 2 px. A real mouse movement over the test window, by the tester or by
+Windows, flips the controller state partway through a test. In the repeat runs the
+cursor was left still over the window, and nothing failed. The tests should
+ignore real mouse input, for example by testing with the pointer outside the
+window or by filtering events that the test didn't create.
+
+**Leaks at exit** now show up in 9 of the 10 tests (they still pass):
+
+```
+WARNING: 4 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+```
+
+`menus` and `settings` report `6 ObjectDB instances` and `3 resources`.
+
+### Screenshots
+
+- **Fixed:** in `tour3\kernel_test_q13.png` (hardest look), the topic stars are on their own line, clear of
+  **Menu (Esc)**.
+- **Fixed:** `controller\02_controls_ps5.png` has only the selected tab
+  highlighted, and the pictures are sharp.
+- **New problem: the `resolutions` test shows the player's real save.** The
+  `resolutions\title_*.png` screenshots show **Continue (<the player's real
+  name>)**, taken from the real `save_1.json`. Unlike `menus`,
+  `tests/resolutions.gd` doesn't set `Game.save_folder` to a test folder, so the
+  title screen lists the player's real saves, and real names end up in the test
+  screenshots. It only writes slot 0 (`save_test.json`), so the real saves
+  aren't changed.
+- **Small issue:** in `resolutions\title_1920x1080.png` and
+  `title_2560x1080.png`, the **Quit** button ends 5 px above the bottom edge
+  of the window.
+
+### Export
+
+The export exited with code 0 and printed no errors.
+
+| | |
+|---|---|
+| `build\windows\PyventureQuest.exe` | **109,995,552 bytes** |
+| Product name / description | Pyventure Quest |
+| Product and file version | 0.5.0.0 |
+| Icon | The new torch-and-player icon (checked from the `.exe`) |
+
+### Hand checks (exported `.exe`)
+
+| Check | Result |
+|---|---|
+| Window size | OK. It opens at **1920×1080** (outer window 1942×1136), centred, above the taskbar, and the pixels are sharp. |
+| App icon in the taskbar and in File Explorer | OK |
+| Settings → Window sizes, Full screen, F11, Alt+Enter | OK. But when the window is **maximized**, nothing scales, on any screen (see request R1) |
+| Keyboard, mouse, Settings, Controls | OK |
+| Close with X, autosave off, after a finished conversation | **OK.** The "Quit without saving?" box appears and pauses the game, and "Keep playing" closes it. |
+| Close with X during a conversation | **OK.** The box appears. |
+| Pointer hides with the controller and comes back with the mouse or keyboard | **OK**, with no flicker |
+| Xbox controller in the game | OK, with two problems (see requests R3 and R4) |
+
+**Check 8 from the first run is solved.** A logger in a throwaway copy of the
+project, outside the repo, shows the sequence:
+
+```
+STATE scene=Main autosave=false unsaved=true quit_box_visible=false paused=false
+CLOSE_REQUEST before Audio: scene=Main autosave=false unsaved=true quit_box_visible=false paused=false
+after close handling: scene=Main autosave=false unsaved=true quit_box_visible=true paused=true
+```
+
+One attempt seemed to fail, but autosave was **on**, so nothing was unsaved.
+`settings.cfg` had switched to `autosave=true` while the tester was trying the
+Window sizes. Autosave now sits next to the new Window button, so it's easy to
+switch on by accident.
+
+### Requests for the Mac session (both builds)
+
+- **R1. The game doesn't scale when the window is maximized: on every
+  screen, not just the title.** Full screen (F11 / Alt+Enter / Settings →
+  Window) is fine. Maximizing with the title bar's maximize button leaves the title screen, the map, the HUD and the
+  menus at their old size instead of filling the bigger window.
+- **R2. Choosing a tab in Settings → Controls should switch to that page at once.**
+  Today the page shown doesn't follow the tab selection. Selecting the Keyboard,
+  Xbox, DualShock 4 or DualSense tab, by focus or by D-pad, should switch the page
+  straight away.
+- **R3. Answer buttons show keyboard numbers with a controller.** In dialogue,
+  answers are labelled "1", "2", "3" even when a controller is in use. With a
+  controller, hide the numbers, or show the controller's own hint.
+- **R4. The game menu buttons have no controller icons.** The HUD's Talk
+  button shows the **A** icon with a controller, but the game menu (Resume,
+  Save, Settings, and so on) shows no button hints. Add the same icons there
+  (for example A to choose, B to go back).
+- **R5. The `resolutions` test uses the real save folder.** It should use its own
+  folder, as `menus` does, so screenshots never show a player's real name.
+- **R6. Make the controller and settings tests immune to the real mouse.** See
+  "Automated tests" above.
+- **Still to test on Windows:** SmartScreen on a downloaded copy, the controller
+  without Steam (Steam was running again), Bluetooth controllers, DualShock 4,
+  and DualSense, including the touchpad pointer.
+
+---
+
 ## The PC
 
 | | |

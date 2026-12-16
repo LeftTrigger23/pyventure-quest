@@ -11,6 +11,10 @@ MUSIC AND SOUND
 Chiptune Adventures and The Essential Retro Video Game
 Sound Effects Collection by Juhani Junkala (SubspaceAudio), CC0.
 
+CONTROLLER ICONS AND FONT
+Input Prompts by Kenney, CC0. OpenDyslexic by
+Abbie Gonzalez, SIL Open Font License.
+
 PYTHON MISSIONS
 From Trail Station, the LibGDX version of this game.
 

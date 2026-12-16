@@ -4,13 +4,6 @@ extends Node2D
 ## Esc (or the Menu button) opens the game menu: Resume, Save, settings,
 ## Save and exit.
 
-const KEYS := {
-	"move_left": [KEY_LEFT, KEY_A],
-	"move_right": [KEY_RIGHT, KEY_D],
-	"move_up": [KEY_UP, KEY_W],
-	"move_down": [KEY_DOWN, KEY_S],
-	"interact": [KEY_E, KEY_SPACE, KEY_ENTER],
-}
 ## Where the player arrives when walking through a door into a level.
 const ARRIVALS := {
 	"archive": Vector2i(28, 11),
@@ -50,7 +43,7 @@ var _quit_warned := false
 
 
 func _ready() -> void:
-	_add_input_actions()
+	Controls.setup()
 	_build_hud()
 	dialogue.closed.connect(func(): _dialogue_closed_at = Time.get_ticks_msec())
 	Game.progress_changed.connect(_update_hud)
@@ -64,7 +57,8 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel") and (not _busy or _menu.visible):
+	var back := event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause")
+	if back and (not _busy or _menu.visible):
 		get_viewport().set_input_as_handled()
 		if _menu.visible and _menu_settings.visible:
 			_show_menu_settings(false)
@@ -223,7 +217,20 @@ func _update_talk_button() -> void:
 	_talk_button.visible = thing != null and not _busy
 	if thing != null:
 		var verb := "Open" if thing.is_door else ("Read" if thing.sprite is Sprite2D else "Talk")
-		_talk_button.text = verb + " (E)"
+		_set_hint(_talk_button, verb, "a", Controls.key_name(Controls.keys["interact"]))
+
+
+## Show a button's hint: "Talk (E)" on the keyboard, or "Talk" and the
+## controller's button icon.
+func _set_hint(button: Button, verb: String, pad_button: String, key: String) -> void:
+	var pad_icon := Controls.icon(Controls.last_kind, pad_button)
+	button.icon = pad_icon
+	button.text = verb if pad_icon else "%s (%s)" % [verb, key]
+
+
+func _on_input_kind_changed() -> void:
+	_set_hint(_menu_button, "Menu", "start", Controls.key_name(Controls.keys["pause"]))
+	_update_talk_button()
 
 
 # --- HUD ----------------------------------------------------------------------
@@ -256,8 +263,10 @@ func _build_hud() -> void:
 
 	_menu_button = _hud_button("Menu (Esc)")
 	_menu_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	_menu_button.offset_left = -50
+	# Grows to the left to fit its text (keys and fonts can make it longer).
+	_menu_button.offset_left = -4
 	_menu_button.offset_right = -4
+	_menu_button.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_menu_button.offset_top = 2
 	_menu_button.offset_bottom = 12
 	_menu_button.add_theme_font_size_override("font_size", 6)
@@ -268,13 +277,16 @@ func _build_hud() -> void:
 	_talk_button = _hud_button("Talk (E)")
 	_talk_button.custom_minimum_size = Vector2(44, 18)
 	_talk_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	_talk_button.offset_left = -52
+	_talk_button.offset_left = -6
+	_talk_button.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_talk_button.offset_top = -24
 	_talk_button.offset_right = -6
 	_talk_button.offset_bottom = -6
 	_talk_button.pressed.connect(func(): if _can_talk(): _talk())
 	_talk_button.hide()
 	hud.add_child(_talk_button)
+	Game.input_kind_changed.connect(_on_input_kind_changed)
+	_on_input_kind_changed.call_deferred()
 
 	var fade_layer := CanvasLayer.new()
 	fade_layer.layer = 20
@@ -304,7 +316,7 @@ func _build_menu() -> void:
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_menu.add_child(center)
 	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", UI.panel_style())
+	UI.style_panel(panel)
 	center.add_child(panel)
 	var pages := VBoxContainer.new()
 	panel.add_child(pages)
@@ -356,7 +368,7 @@ func _show_menu_settings(on: bool) -> void:
 	_menu_main.visible = not on
 	_menu_settings.visible = on
 	if on:
-		_menu_settings.get_child(1).grab_focus.call_deferred()
+		_menu_settings.find_child("TextSize", true, false).grab_focus.call_deferred()
 	else:
 		_resume_button.grab_focus.call_deferred()
 		_refresh_menu()
@@ -429,17 +441,10 @@ func _hud_button(text: String) -> Button:
 	button.text = text
 	button.focus_mode = Control.FOCUS_NONE
 	button.add_theme_font_size_override("font_size", 8)
+	button.add_theme_constant_override("icon_max_width", 10)
+	button.expand_icon = true
+	button.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	return button
-
-
-func _add_input_actions() -> void:
-	for action in KEYS:
-		if not InputMap.has_action(action):
-			InputMap.add_action(action)
-			for key in KEYS[action]:
-				var event := InputEventKey.new()
-				event.physical_keycode = key
-				InputMap.action_add_event(action, event)
 
 
 func _glow_texture() -> GradientTexture2D:

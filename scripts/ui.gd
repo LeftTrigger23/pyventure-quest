@@ -24,47 +24,83 @@ static func label(text: String, size := 8, color := TEXT) -> Label:
 
 
 static func panel_style() -> StyleBoxFlat:
-	var box := StyleBoxFlat.new()
-	box.bg_color = Color("1d2b53")
-	box.border_color = Color("fff1e8")
-	box.set_border_width_all(1)
-	box.set_corner_radius_all(2)
+	var box := Look.panel(Color("1d2b53"), Color("fff1e8"))
 	box.set_content_margin_all(5)
 	return box
 
 
-## Add every setting to `box`: text size, music and effects volume sliders,
-## sound on/off and autosave. `compact` makes smaller rows for the game menu.
+## Give a panel the menu style, and keep it up to date when high contrast
+## is switched on or off.
+static func style_panel(panel: Control) -> void:
+	panel.add_theme_stylebox_override("panel", panel_style())
+	var restyle := func(): panel.add_theme_stylebox_override("panel", panel_style())
+	Game.display_changed.connect(restyle)
+	panel.tree_exited.connect(func():
+		if Game.display_changed.is_connected(restyle):
+			Game.display_changed.disconnect(restyle))
+
+
+## Add every setting to `box`, in two columns. Left: text size, text speed,
+## font and contrast. Right: music and effects volume, sound on/off and
+## autosave. Below: the Controls page. `compact` makes smaller rows for the
+## game menu.
 static func add_settings(box: Container, compact := false) -> void:
-	var height := 12 if compact else 16
-	var font := 7 if compact else 8
-	var text_size := button("", 150, height, font)
-	var sound := button("", 150, height, font)
-	var autosave := button("", 150, height, font)
+	var height := 12 if compact else 14
+	var font := 7
+	var width := 128
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 2)
+	box.add_child(grid)
+	var cycle := func(name: String) -> Button:
+		var b := button("", width, height, font)
+		b.name = name
+		return b
+	var text_size: Button = cycle.call("TextSize")
+	var text_speed: Button = cycle.call("TextSpeed")
+	var font_button: Button = cycle.call("Font")
+	var contrast: Button = cycle.call("Contrast")
+	var sound: Button = cycle.call("Sound")
+	var autosave: Button = cycle.call("Autosave")
 	var refresh := func():
 		text_size.text = "Text size: " + Game.TEXT_SIZES[Game.text_size]
+		text_speed.text = "Text speed: " + Game.TEXT_SPEEDS[Game.text_speed]
+		font_button.text = "Font: " + Game.FONTS[Game.font_choice]
+		contrast.text = "High contrast: " + ("on" if Game.high_contrast else "off")
 		sound.text = "Sound: " + ("off" if Audio.muted else "on")
 		autosave.text = "Autosave: " + ("on" if Game.autosave else "off")
 	refresh.call()
-	text_size.pressed.connect(func():
-		Audio.play("select")
-		Game.set_text_size((Game.text_size + 1) % Game.TEXT_SIZES.size())
-		refresh.call())
-	box.add_child(text_size)
-	box.add_child(slider_row("Music", Audio.music_volume, font, func(v): Audio.set_music_volume(v)))
-	box.add_child(slider_row("Effects", Audio.sfx_volume, font, func(v):
+	var on_press := func(b: Button, action: Callable):
+		b.pressed.connect(func():
+			Audio.play("select")
+			action.call()
+			refresh.call())
+	on_press.call(text_size, func(): Game.set_text_size((Game.text_size + 1) % Game.TEXT_SIZES.size()))
+	on_press.call(text_speed, func(): Game.set_display("text_speed", (Game.text_speed + 1) % Game.TEXT_SPEEDS.size()))
+	on_press.call(font_button, func(): Game.set_display("font", (Game.font_choice + 1) % Game.FONTS.size()))
+	on_press.call(contrast, func(): Game.set_display("high_contrast", not Game.high_contrast))
+	on_press.call(sound, func(): Audio.toggle_mute())
+	on_press.call(autosave, func(): Game.set_autosave(not Game.autosave))
+	# Muting with M or the controller updates the Sound button too.
+	var on_mute := func(_muted): refresh.call()
+	Audio.mute_changed.connect(on_mute)
+	sound.tree_exited.connect(func():
+		if Audio.mute_changed.is_connected(on_mute):
+			Audio.mute_changed.disconnect(on_mute))
+	var music := slider_row("Music", Audio.music_volume, font, func(v): Audio.set_music_volume(v))
+	var effects := slider_row("Effects", Audio.sfx_volume, font, func(v):
 		Audio.set_sfx_volume(v)
-		Audio.play("select")))
-	sound.pressed.connect(func():
-		Audio.toggle_mute()
+		Audio.play("select"))
+	for control in [text_size, music, text_speed, effects, font_button, sound, contrast, autosave]:
+		grid.add_child(control)
+	var controls := button("Controls: keys, controllers, mouse", width * 2 + 6, height, font)
+	controls.name = "Controls"
+	controls.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	controls.pressed.connect(func():
 		Audio.play("select")
-		refresh.call())
-	box.add_child(sound)
-	autosave.pressed.connect(func():
-		Audio.play("select")
-		Game.set_autosave(not Game.autosave)
-		refresh.call())
-	box.add_child(autosave)
+		ControlsPage.open(controls))
+	box.add_child(controls)
 
 
 ## A labelled 0-100% slider in steps of 10. `changed` gets the new value
@@ -81,7 +117,7 @@ static func slider_row(title: String, value: int, font: int, changed: Callable) 
 	slider.max_value = 100
 	slider.step = 10
 	slider.value = value
-	slider.custom_minimum_size = Vector2(76, 12)
+	slider.custom_minimum_size = Vector2(60, 12)
 	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var amount := label("%d%%" % value, font)
 	amount.custom_minimum_size = Vector2(26, 0)

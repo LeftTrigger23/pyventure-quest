@@ -16,6 +16,15 @@ func use_text_size_from_env() -> void:
 		Game.text_size = clampi(int(value), 0, Game.TEXT_SIZES.size() - 1)
 		Game.text_size_changed.emit()
 		print("text size: ", Game.TEXT_SIZES[Game.text_size])
+	# PQ_FONT=1 tries OpenDyslexic, PQ_CONTRAST=1 high contrast (not saved).
+	if OS.get_environment("PQ_FONT") == "1":
+		Game.font_choice = 1
+		print("font: OpenDyslexic")
+	if OS.get_environment("PQ_CONTRAST") == "1":
+		Game.high_contrast = true
+		print("high contrast")
+	Look.apply(get_tree().root)
+	Game.display_changed.emit()
 
 
 ## True if the dialogue box and every answer button are fully on screen and

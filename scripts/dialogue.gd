@@ -30,6 +30,8 @@ var _choices: BoxContainer
 var _continue_button: Button
 var _code_font: SystemFont
 var _waiting_for_choice := false
+## Shows the page's text letter by letter when Settings has a text speed.
+var _reveal: Tween
 ## The question on screen (read by the automated tests).
 var current_question: Dictionary = {}
 
@@ -40,7 +42,9 @@ func _ready() -> void:
 	_code_font.font_names = PackedStringArray(CODE_FONT_NAMES)
 	_build()
 	_apply_text_size()
+	_restyle()
 	Game.text_size_changed.connect(_apply_text_size)
+	Game.display_changed.connect(_restyle)
 	_panel.hide()
 
 
@@ -118,6 +122,7 @@ func confirm(text: String, yes_label := "Yes", no_label := "No") -> bool:
 
 func _show_page(text: String, code := "") -> void:
 	_text.text = text
+	_start_reveal()
 	_hint_box.hide()
 	_code_label.text = code
 	_code_box.visible = code != ""
@@ -134,21 +139,26 @@ func _show_hint(text: String) -> void:
 
 
 ## Keep the box on screen: if a page is too tall at the chosen text size,
-## shrink the code first, then the text, one step at a time (never below 8).
+## shrink the code first, then the text, one step at a time (never below 8;
+## 7 for OpenDyslexic, whose letters are larger at the same size).
 func _fit() -> void:
 	var chosen := Game.font_size()
+	var text_min := 7 if Game.font_choice == 1 else 8
 	var text_size := chosen
 	var code_size := chosen
 	var limit := get_viewport().get_visible_rect().size.y - 8
+	# Answers don't wrap, so a long one can also make the box too wide.
+	var width_limit := get_viewport().get_visible_rect().size.x - 12
 	while true:
 		for control in [_name_label, _text, _hint_label, _continue_button]:
 			control.add_theme_font_size_override("font_size", text_size)
 		for button in _choices.get_children():
 			button.add_theme_font_size_override("font_size", text_size)
 		_code_label.add_theme_font_size_override("font_size", code_size)
-		if _panel.get_combined_minimum_size().y <= limit or (text_size <= 8 and code_size <= 8):
+		var needed := _panel.get_combined_minimum_size()
+		if (needed.y <= limit and needed.x <= width_limit) or (text_size <= text_min and code_size <= 8):
 			break
-		if code_size > 8 and code_size >= text_size:
+		if code_size > 8 and (code_size >= text_size or text_size <= text_min):
 			code_size -= 1
 		else:
 			text_size -= 1
@@ -159,6 +169,32 @@ func _wait_continue() -> void:
 	_fit.call_deferred()
 	_continue_button.grab_focus.call_deferred()
 	await _picked
+	# The first press while the text is still appearing shows all of it.
+	while is_revealing():
+		finish_reveal()
+		await _picked
+
+
+## True while the page's text is still appearing letter by letter.
+func is_revealing() -> bool:
+	return _reveal != null and _reveal.is_running()
+
+
+func finish_reveal() -> void:
+	if _reveal:
+		_reveal.kill()
+		_reveal = null
+	_text.visible_ratio = 1.0
+
+
+func _start_reveal() -> void:
+	finish_reveal()
+	var rate: int = Game.TEXT_SPEED_RATES[Game.text_speed]
+	if rate <= 0:
+		return
+	_text.visible_ratio = 0.0
+	_reveal = create_tween()
+	_reveal.tween_property(_text, "visible_ratio", 1.0, _text.text.length() / float(rate))
 
 
 func _ask(answers: Array, code_style := true) -> String:
@@ -279,11 +315,31 @@ func _make_button(text: String, code: bool) -> Button:
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if code:
 		button.add_theme_font_override("font", _code_font)
-	button.add_theme_stylebox_override("normal", _box(Color("29366f"), Color("c2c3c7")))
-	button.add_theme_stylebox_override("hover", _box(Color("3b5dc9"), Color("fff1e8")))
-	button.add_theme_stylebox_override("pressed", _box(Color("1d2b53"), Color("ffec27")))
-	button.add_theme_stylebox_override("focus", _box(Color(0, 0, 0, 0), Color("ffec27")))
+	_style_button(button)
 	return button
+
+
+func _style_button(button: Button) -> void:
+	var hc := Game.high_contrast
+	button.add_theme_stylebox_override("normal", _box(Color.BLACK, Color.WHITE) if hc else _box(Color("29366f"), Color("c2c3c7")))
+	button.add_theme_stylebox_override("hover", _box(Color("222222"), Color.WHITE) if hc else _box(Color("3b5dc9"), Color("fff1e8")))
+	button.add_theme_stylebox_override("pressed", _box(Color("333333"), Color("ffec27")) if hc else _box(Color("1d2b53"), Color("ffec27")))
+	var focus := _box(Color(0, 0, 0, 0), Color("ffec27"))
+	focus.set_border_width_all(2 if hc else 1)
+	button.add_theme_stylebox_override("focus", focus)
+
+
+## Colours for normal or high-contrast mode (Settings).
+func _restyle() -> void:
+	var hc := Game.high_contrast
+	_panel.add_theme_stylebox_override("panel", _box(Color.BLACK, Color.WHITE) if hc else _box(Color("1d2b53"), Color("fff1e8")))
+	_hint_box.add_theme_stylebox_override("panel", _box(Color.BLACK, Color("ffec27")) if hc else _box(Color("7e2553"), Color("ffa300")))
+	_code_box.add_theme_stylebox_override("panel", _box(Color.BLACK, Color.WHITE) if hc else _box(Color("000000"), Color("00e436")))
+	_code_label.add_theme_color_override("font_color", Color.WHITE if hc else Color("00e436"))
+	_hint_label.add_theme_color_override("font_color", Color("ffec27") if hc else Color("fff1e8"))
+	_text.add_theme_color_override("font_color", Color.WHITE if hc else Color("fff1e8"))
+	for button in _choices.get_children() + [_continue_button]:
+		_style_button(button)
 
 
 func _box(fill: Color, border: Color) -> StyleBoxFlat:

@@ -57,8 +57,8 @@ func _ready() -> void:
 	_apply_volumes()
 
 
-func _unhandled_key_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_M:
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("mute") and not event.is_echo():
 		toggle_mute()
 
 

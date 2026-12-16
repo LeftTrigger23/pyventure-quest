@@ -37,13 +37,46 @@ var save_folder := "user://"
 ## True when there is progress that hasn't been written to the save file.
 var unsaved := false
 
+## The player switched between the keyboard and a controller (see Controls).
+signal input_kind_changed
+## Text speed, font or contrast changed in Settings.
+signal display_changed
+
+const TEXT_SPEEDS := ["Instant", "Fast", "Slow"]
+## Letters per second for each text speed (0 = all at once).
+const TEXT_SPEED_RATES := [0, 60, 25]
+const FONTS := ["Standard", "OpenDyslexic"]
+## Index into TEXT_SPEEDS.
+var text_speed := 0
+## Index into FONTS.
+var font_choice := 0
+var high_contrast := false
+
 
 func _ready() -> void:
 	var config := ConfigFile.new()
 	config.load(SETTINGS_PATH)
 	autosave = bool(config.get_value("game", "autosave", true))
 	text_size = clampi(int(config.get_value("display", "text_size", 0)), 0, TEXT_SIZES.size() - 1)
+	text_speed = clampi(int(config.get_value("display", "text_speed", 0)), 0, TEXT_SPEEDS.size() - 1)
+	font_choice = clampi(int(config.get_value("display", "font", 0)), 0, FONTS.size() - 1)
+	high_contrast = bool(config.get_value("display", "high_contrast", false))
+	Controls.load_keys(config)
+	Controls.setup()
+	Look.apply(get_tree().root)
 	_move_old_save()
+
+
+## Notice whether the keyboard or a controller is in use, for button hints.
+func _input(event: InputEvent) -> void:
+	if Controls.note_event(event):
+		input_kind_changed.emit()
+	Controls.touchpad_click(event, get_viewport())
+
+
+func _process(_delta: float) -> void:
+	if Controls.touchpad_move(get_window()):
+		input_kind_changed.emit()
 
 
 func is_done(id: String) -> bool:
@@ -74,6 +107,22 @@ func count_done(ids: Array) -> int:
 
 func font_size() -> int:
 	return TEXT_FONT_SIZES[text_size]
+
+
+## Change a display setting ("text_speed", "font" or "high_contrast"), save it
+## and restyle the screens.
+func set_display(setting: String, value) -> void:
+	match setting:
+		"text_speed": text_speed = clampi(int(value), 0, TEXT_SPEEDS.size() - 1)
+		"font": font_choice = clampi(int(value), 0, FONTS.size() - 1)
+		"high_contrast": high_contrast = bool(value)
+		_: return
+	var config := ConfigFile.new()
+	config.load(SETTINGS_PATH)
+	config.set_value("display", setting, value if setting == "high_contrast" else int(value))
+	config.save(SETTINGS_PATH)
+	Look.apply(get_tree().root)
+	display_changed.emit()
 
 
 func set_text_size(index: int) -> void:

@@ -107,7 +107,7 @@ func _run() -> void:
 	check("text size changes and is stored", Game.text_size == (size_before + 1) % 3 and config.get_value("display", "text_size") == Game.text_size and size_button.text.ends_with(Game.TEXT_SIZES[Game.text_size]), size_button.text)
 
 	# Volume sliders: change with the arrow keys, stored, applied.
-	var music_slider: HSlider = title._pages["settings"].get_node("Music").get_child(1)
+	var music_slider: HSlider = title._pages["settings"].find_child("Music", true, false).get_child(1)
 	music_slider.value = 100
 	Audio.set_music_volume(100)
 	music_slider.grab_focus()

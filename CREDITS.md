@@ -44,6 +44,29 @@ properly licensed packs. No AI-generated art or audio is used.
   `door.wav` (sfx_movement_dooropen1). The author's notes are in `INFO-sfx.txt`.
 - **Downloaded:** 2026-12-12
 
+## Controller pictures and button icons
+
+### Input Prompts
+- **Author:** Kenney (www.kenney.nl)
+- **Source:** https://kenney.nl/assets/input-prompts (version 1.5A)
+- **License:** CC0 (https://creativecommons.org/publicdomain/zero/1.0/); the
+  pack's license file is `assets/controls/License-Kenney-Input-Prompts.txt`.
+- **Files used, unchanged,** in `assets/controls/`: the Xbox Series,
+  DualShock 4 and DualSense controller pictures, and the button, stick,
+  D-pad and touchpad icons for those controllers.
+- **Downloaded:** 2026-12-15
+
+## Font
+
+### OpenDyslexic
+- **Author:** Abbie Gonzalez (https://opendyslexic.org)
+- **Source:** https://github.com/antijingoist/opendyslexic
+- **License:** SIL Open Font License 1.1; the license is in
+  `assets/fonts/OpenDyslexic-OFL.txt`.
+- **File used, unchanged:** `assets/fonts/OpenDyslexic-Regular.otf`, for the
+  Font setting.
+- **Downloaded:** 2026-12-15
+
 ## Engine
 
 Made with Godot Engine (https://godotengine.org), MIT licence.

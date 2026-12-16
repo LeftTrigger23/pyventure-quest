@@ -10,8 +10,13 @@ area of Stage 2, where Ada asks you to relight the beacon.
 
 ## Platforms
 - **macOS:** playable now.
-- **Windows, Android and iOS:** coming soon. Export presets exist, but these
-  builds are not tested yet.
+- **Windows:** a build is made (64-bit, `PyventureQuest.exe`), but it hasn't
+  been tested on a real Windows PC yet.
+- **Android and iOS:** coming soon. Export presets exist, but these builds are
+  not tested yet.
+- **Controllers:** Xbox, DualShock 4 (PS4) and DualSense (PS5), over USB or
+  Bluetooth. Godot reads them directly (through SDL), so no extra drivers
+  such as DS4Windows or Steam are needed.
 
 ## What's in the game
 **Stage 1 · The Archive** (the prologue), where a new game starts:
@@ -64,6 +69,15 @@ On the title screen, or in the game menu (Esc → Settings):
   lesson text. At the larger sizes, answers are stacked in a column.
 - **Music** and **Effects** volume sliders (0–100%).
 - **Sound** on/off (also the M key) and **Autosave** on/off.
+- **Text speed:** Instant, Fast or Slow. With Fast or Slow, the first press of
+  Continue shows the whole page.
+- **Font:** Standard or OpenDyslexic, a font designed for readers with dyslexia.
+- **High contrast:** black panels, white outlined text and a thick yellow
+  outline on the selected button.
+- **Controls:** a page with the keyboard, Xbox, DualShock 4 and DualSense
+  layouts, each controller with its picture and what every button does. On
+  the Keyboard tab you can change keys (Reset keys puts them back). Arrow keys,
+  Space, Enter and Esc always work too.
 - A save from v0.1 moves into slot 1 automatically.
 
 ## Play on a Mac
@@ -93,14 +107,19 @@ The first start takes a little longer while Godot imports the art and sound.
 Or open Godot, choose **Import**, pick this folder's `project.godot`, and press **F5**.
 
 ### Controls
-| Action | Keyboard | Touch / mouse |
-|---|---|---|
-| Walk | Arrows or WASD | Hold the screen where you want to go |
-| Talk, read or open (when next to it) | E, Space or Enter | Tap the button at the bottom right |
-| Choose an answer | 1, 2 or 3 | Tap the answer |
-| Continue | Enter or Space | Tap **Continue** |
-| Sound on/off | M | Game menu → Sound |
-| Game menu (save, settings, exit) | Esc | Tap **Menu** at the top right |
+| Action | Keyboard | Xbox | DualShock 4 / DualSense | Touch / mouse |
+|---|---|---|---|---|
+| Walk | Arrows or WASD | Left stick or D-pad | Left stick or D-pad | Hold where you want to go |
+| Talk, read or open (when next to it) | E, Space or Enter | A | Cross | Tap the button at the bottom right |
+| Choose an answer | 1, 2 or 3 | D-pad, then A | D-pad, then Cross | Tap the answer |
+| Continue | Enter or Space | A | Cross | Tap **Continue** |
+| Back, close a menu | Esc | B | Circle | Tap **Back** |
+| Game menu (save, settings, exit) | Esc | Menu | Options | Tap **Menu** at the top right |
+| Sound on/off | M | View | Share (DS4) / Create (DualSense) | Game menu → Sound |
+| Pointer | Mouse | | Touchpad: slide to move, press to click | |
+
+Keys can be changed in Settings → Controls. On-screen hints switch to the
+controller's button icons as soon as a controller is used.
 
 ## Automated tests
 Each test prints PASS/FAIL for every check, exits with code 1 if any fail, and
@@ -118,6 +137,8 @@ windows, which can stall a test. Keep the mouse off the test window.
 | `tests/stage2_edges.tscn` | Stage 2's other paths: wrong answers, saying no to Nona and Pickle, failing then passing Root's test, an old v0.1 save position, long code on several screen sizes |
 | `tests/menus.tscn` | Title menu, save slots, names, Load game, overwrite warning, Settings, the game menu, manual Save with autosave off, moving a v0.1 save |
 | `tests/quit_check.tscn` | Closing the game while music plays prints no leak warnings |
+| `tests/controller.tscn` | Controller support: which names count as Xbox, DualShock 4 or DualSense, walking with the stick and D-pad, a whole lesson with only the controller, the menu with Menu/Options and B, sound with View/Share, button-icon hints, and the controls page with its tabs |
+| `tests/settings.tscn` | Text speed, high contrast, the OpenDyslexic font, changing keys (swaps, refused keys, cancel, reset), the touchpad click, and that both settings pages fit in every look. Puts your own settings file back afterwards |
 
 ```bash
 godot --path ~/Projects/PyventureQuest --always-on-top res://tests/stage2_tour.tscn
@@ -130,16 +151,28 @@ them at a larger text size, set `PQ_TEXT_SIZE` to 1 (Large) or 2 (Extra large):
 PQ_TEXT_SIZE=2 godot --path ~/Projects/PyventureQuest --always-on-top res://tests/stage1_tour.tscn
 ```
 
+Add `PQ_FONT=1` for the OpenDyslexic font and `PQ_CONTRAST=1` for high
+contrast. None of these are saved to your settings.
+
 Screenshots go to
 `~/Library/Application Support/Godot/app_userdata/Pyventure Quest/screenshots/`.
 
 ## Export
-`export_presets.cfg` has presets for macOS, and for Windows, Android and iOS
+`export_presets.cfg` has presets for macOS, Windows, and Android and iOS
 (coming soon). Builds go to `build/`, which git ignores. To build the Mac app:
 
 ```bash
 godot --headless --path ~/Projects/PyventureQuest --export-release macOS build/macos/PyventureQuest.zip
 ```
+
+To build the Windows game (one `.exe` with everything inside):
+
+```bash
+godot --headless --path ~/Projects/PyventureQuest --export-release Windows build/windows/PyventureQuest.exe
+```
+
+The Windows build isn't code-signed, so Windows SmartScreen warns the first
+time: click **More info → Run anyway**.
 
 Before the first export:
 

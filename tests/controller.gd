@@ -80,6 +80,12 @@ func _run() -> void:
 	check("left stick walks right", player.global_position.x > start.x + 8, player.global_position - start)
 	check("using a controller now", Controls.last_kind == "xbox", Controls.last_kind)
 	check("controller hint on Menu", main._menu_button.text == "Menu" and main._menu_button.icon != null, main._menu_button.text)
+	await wait(0.2)
+	var menu_rect: Rect2 = main._menu_button.get_global_rect()
+	check("Menu button shows with a controller", main._menu_button.is_visible_in_tree()
+		and menu_rect.size.x > 10 and menu_rect.size.y > 5
+		and get_viewport().get_visible_rect().encloses(menu_rect), menu_rect)
+	await snap("01b_menu_button_controller")
 	start = player.global_position
 	pad(JOY_BUTTON_DPAD_LEFT, true)
 	await wait(0.4)

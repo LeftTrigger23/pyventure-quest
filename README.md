@@ -20,8 +20,10 @@ area of Stage 2, where Ada asks you to relight the beacon.
   Switch 2 Pro, over USB or Bluetooth. Godot reads them directly (through
   SDL), so no extra drivers such as DS4Windows or Steam are needed. The game
   switches hints, icons and the Controls tab to whichever controller was used
-  last. Nintendo controllers keep their own layout: A (right) confirms and B
-  (bottom) goes back, as on a Switch, even with an Xbox pad connected too.
+  last. On Switch controllers, A confirms and B goes back by their printed
+  letters, as on a Switch, even with an Xbox pad connected too. Some
+  third-party pads in Switch mode put A at the bottom; the letters still
+  match.
 
 ## What's in the game
 **Stage 1 · The Archive** (the prologue), where a new game starts:
@@ -126,10 +128,10 @@ Or open Godot, choose **Import**, pick this folder's `project.godot`, and press 
 | Action | Keyboard | Xbox | DualShock 4 / DualSense | Switch Pro / Switch 2 Pro | Touch / mouse |
 |---|---|---|---|---|---|
 | Walk | Arrows or WASD | Left stick or D-pad | Left stick or D-pad | Left stick or D-pad | Hold where you want to go |
-| Talk, read or open (when next to it) | E, Space or Enter | A | Cross | A (right) | Tap the button at the bottom right |
+| Talk, read or open (when next to it) | E, Space or Enter | A | Cross | A | Tap the button at the bottom right |
 | Choose an answer | 1, 2 or 3 | D-pad, then A | D-pad, then Cross | D-pad, then A | Tap the answer |
 | Continue | Enter or Space | A | Cross | A | Tap **Continue** |
-| Back, close a menu | Esc | B | Circle | B (bottom) | Tap **Back** |
+| Back, close a menu | Esc | B | Circle | B | Tap **Back** |
 | Game menu (save, settings, exit) | Esc | Menu | Options | + | Tap **Menu** at the top right |
 | Sound on/off | M | View | Share (DS4) / Create (DualSense) | − | Game menu → Sound |
 | Pointer | Mouse | | Touchpad: slide to move, press to click | | |

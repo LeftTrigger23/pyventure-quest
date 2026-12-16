@@ -3,38 +3,23 @@
 **Re-testing after an update?** Test only what changed; don't repeat the
 whole run. Pull (`git pull`), import once, then:
 
-1. Run only these tests: `controller`, `settings`, `resolutions`, plus
-   `controller` and `resolutions` in the hardest look. Note any FAIL lines and
-   any `leaked` / `still in use` lines at exit (there should be none now).
-   Move the mouse during one run: results shouldn't change.
+1. Run only `controller` and `settings`. Run `settings` once with the real
+   mouse moving over the window, as in re-test 2: it should pass now (R9).
 2. Rebuild the `.exe` (step 3), copy it to Documents (replacing the old
    one), and check by hand with `Documents\PyventureQuest.exe`:
-   - **Maximize** with the title bar button: the game fills the window
-     (title screen, map, HUD, menus). Restore: it goes back.
-   - **Settings → Controls:** moving onto a tab with the D-pad or arrows shows
-     its page at once. There are six tabs now: Keyboard, Xbox, DualShock 4,
-     DualSense, Switch Pro, Switch 2 Pro.
-   - **With the Xbox controller:** answer buttons have no 1, 2, 3 numbers;
-     the game menu, title menus and quit box show A Choose / B Back icons.
-     With the keyboard, the numbers come back and the icons hide.
-   - **Switch Pro or Switch 2 Pro Controller**, only if one is available:
-     its name and IDs (vendor/product) as Godot reports them, its icons, and
-     that A (right) confirms and B (bottom) goes back.
-   - The `resolutions` screenshots show no real save names.
-3. Add a short "Re-test 2" section to the report with only these results.
-4. Clean up what's no longer needed, asking me before deleting anything:
-   - in `%APPDATA%\Godot\app_userdata\Pyventure Quest\`: the `screenshots`,
-     `test_saves`, `test_saves_resolutions` and `objectdb_snapshots` folders
-     and `save_test.json`. **Keep `save_1.json`, `save_2.json`, `save_3.json`
-     and `settings.cfg`**: they're the player's real saves and settings;
-   - any throwaway project copies made for experiments (like the logger copy
-     from re-test 1), and downloaded installers or zips that are already
-     installed (the Godot zip once Godot is unpacked, the export templates
-     `.tpz` once installed);
-   - in the project: nothing tracked by Git. `build\` is ignored by Git;
-     keep `build\windows\PyventureQuest.exe` and `Documents\PyventureQuest.exe`
-     (the latest build).
-   List what you removed and how much space it freed.
+   - **R7:** in real play with a controller (Xbox, and the Cyclone 2 in PS4
+     and Switch mode), the top-right Menu button shows "Menu" with the
+     controller's Start/Options/+ icon. The Talk button next to someone shows
+     its A/Cross icon. If the button is still missing, say exactly when (from
+     the title screen, after loading, after closing the menu, after a
+     conversation) and take a screenshot.
+   - **R8:** the Switch Pro tab's note now reads "A and B work by their printed
+     letters." Check that's true on the Cyclone 2 in Switch mode.
+3. Add a short "Re-test 3" section to the report with only these results.
+4. Clean up as before (ask first): the `screenshots` and test save folders in
+   `%APPDATA%\Godot\app_userdata\Pyventure Quest\`, and any throwaway
+   probe projects. Keep `save_1.json` to `save_3.json`, `settings.cfg`,
+   `build\windows\PyventureQuest.exe` and `Documents\PyventureQuest.exe`.
 
 Paste everything below the line into a new Claude Code session on the Windows
 PC. It assumes the PC has nothing set up yet except the Claude desktop app.

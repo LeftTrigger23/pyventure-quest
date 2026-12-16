@@ -115,7 +115,9 @@ const PAD_ROWS := [
 	[["back"], "Sound on or off"],
 ]
 ## Nintendo controllers only: their A and B are the other way round.
-const NINTENDO_ROW := [[], "A is on the right, as on the Switch."]
+# By letter only: some third-party pads in Switch mode report the same IDs as
+# a real Switch Pro Controller but put A at the bottom.
+const NINTENDO_ROW := [[], "A and B work by their printed letters."]
 ## PlayStation controllers only.
 const TOUCHPAD_ROW := [["touchpad"], "Touchpad: slide to move the pointer, press to click"]
 const KEY_NOTES := "Arrow keys, Space, Enter and Esc always work too. 1, 2, 3 pick an answer. Mouse: hold on the map to walk there, or click any button."

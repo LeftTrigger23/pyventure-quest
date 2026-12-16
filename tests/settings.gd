@@ -184,7 +184,9 @@ func _run() -> void:
 	check("choices: fit screen, sizes, full screen", choices[0] == "auto" and choices[-1] == "fullscreen" and choices.has("1280x720"), choices)
 	Game.set_window("auto")
 	await wait(0.2)
-	await click(window_button)
+	# Pressed directly: a real mouse moving over the window can split a
+	# simulated click between two places.
+	window_button.pressed.emit()
 	await wait(0.4)
 	check("Window button moves to the next choice", Game.window_choice == choices[1] and window_button.text == "Window: " + Game.window_label(choices[1]), window_button.text)
 	Game.set_window("1600x900")

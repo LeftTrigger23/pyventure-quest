@@ -63,6 +63,7 @@ static func add_settings(box: Container, compact := false) -> void:
 	var contrast: Button = cycle.call("Contrast")
 	var sound: Button = cycle.call("Sound")
 	var autosave: Button = cycle.call("Autosave")
+	var window: Button = cycle.call("Window")
 	var refresh := func():
 		text_size.text = "Text size: " + Game.TEXT_SIZES[Game.text_size]
 		text_speed.text = "Text speed: " + Game.TEXT_SPEEDS[Game.text_speed]
@@ -70,6 +71,7 @@ static func add_settings(box: Container, compact := false) -> void:
 		contrast.text = "High contrast: " + ("on" if Game.high_contrast else "off")
 		sound.text = "Sound: " + ("off" if Audio.muted else "on")
 		autosave.text = "Autosave: " + ("on" if Game.autosave else "off")
+		window.text = "Window: " + Game.window_label(Game.window_choice)
 	refresh.call()
 	var on_press := func(b: Button, action: Callable):
 		b.pressed.connect(func():
@@ -82,6 +84,16 @@ static func add_settings(box: Container, compact := false) -> void:
 	on_press.call(contrast, func(): Game.set_display("high_contrast", not Game.high_contrast))
 	on_press.call(sound, func(): Audio.toggle_mute())
 	on_press.call(autosave, func(): Game.set_autosave(not Game.autosave))
+	on_press.call(window, func():
+		var choices := Game.window_choices()
+		var at := choices.find(Game.window_choice)
+		Game.set_window(choices[(at + 1) % choices.size()]))
+	# F11 changes full screen; keep the button's text in step.
+	var on_display := func(): refresh.call()
+	Game.display_changed.connect(on_display)
+	window.tree_exited.connect(func():
+		if Game.display_changed.is_connected(on_display):
+			Game.display_changed.disconnect(on_display))
 	# Muting with M or the controller updates the Sound button too.
 	var on_mute := func(_muted): refresh.call()
 	Audio.mute_changed.connect(on_mute)
@@ -94,13 +106,20 @@ static func add_settings(box: Container, compact := false) -> void:
 		Audio.play("select"))
 	for control in [text_size, music, text_speed, effects, font_button, sound, contrast, autosave]:
 		grid.add_child(control)
-	var controls := button("Controls: keys, controllers, mouse", width * 2 + 6, height, font)
+	var controls := button("Controls: keys, controllers", width, height, font)
 	controls.name = "Controls"
-	controls.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	controls.pressed.connect(func():
 		Audio.play("select")
 		ControlsPage.open(controls))
-	box.add_child(controls)
+	# Window size only matters on a computer; on phones Controls spans the row.
+	if OS.has_feature("pc"):
+		grid.add_child(window)
+		grid.add_child(controls)
+	else:
+		window.queue_free()
+		controls.custom_minimum_size.x = width * 2 + 6
+		controls.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		box.add_child(controls)
 
 
 ## A labelled 0-100% slider in steps of 10. `changed` gets the new value

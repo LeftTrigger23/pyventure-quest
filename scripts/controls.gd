@@ -30,7 +30,7 @@ const KEY_ACTION_NAMES := {
 }
 ## Keys that can't be chosen: they already do something fixed.
 const RESERVED_KEYS := [KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_SPACE, KEY_ENTER,
-	KEY_KP_ENTER, KEY_1, KEY_2, KEY_3, KEY_KP_1, KEY_KP_2, KEY_KP_3, KEY_TAB]
+	KEY_KP_ENTER, KEY_1, KEY_2, KEY_3, KEY_KP_1, KEY_KP_2, KEY_KP_3, KEY_TAB, KEY_F11]
 ## How far the pointer moves for a full swipe across the touchpad, as a share
 ## of the window's width.
 const TOUCHPAD_SPEED := 1.2

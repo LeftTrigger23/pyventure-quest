@@ -3,22 +3,15 @@ extends Control
 ## New game picks a save slot and asks for the player's name; Load game lists
 ## the slots with name, stage and when each was last played.
 
-const CREDITS := """ART
-Tiny 16: Basic by Lanea Zimmerman (Sharm), CC-BY 4.0.
-Some characters are recoloured for this game.
-
-MUSIC AND SOUND
-Chiptune Adventures and The Essential Retro Video Game
-Sound Effects Collection by Juhani Junkala (SubspaceAudio), CC0.
-
-CONTROLLER ICONS AND FONT
-Input Prompts by Kenney, CC0. OpenDyslexic by
-Abbie Gonzalez, SIL Open Font License.
-
-PYTHON MISSIONS
-From Trail Station, the LibGDX version of this game.
-
-Made with Godot Engine (godotengine.org), MIT licence."""
+## Credits as [heading, text] pairs, shown in two columns.
+const CREDITS := [
+	["Art", "Tiny 16: Basic by Lanea Zimmerman (Sharm), CC-BY 4.0. Some characters are recoloured for this game."],
+	["Music and sound", "Chiptune Adventures and The Essential Retro Video Game Sound Effects Collection by Juhani Junkala (SubspaceAudio), CC0."],
+	["Controller and input pictures", "Input Prompts by Kenney, CC0."],
+	["Dyslexia-friendly font", "OpenDyslexic by Abbie Gonzalez, SIL Open Font License."],
+	["Python missions", "From Trail Station, the LibGDX version of this game."],
+	["Engine", "Made with Godot Engine (godotengine.org), MIT licence."],
+]
 
 ## Emitted instead of changing scene when change_scene is false (for tests).
 signal started(is_new: bool)
@@ -246,8 +239,23 @@ func _build_settings(column: Container) -> void:
 
 func _build_credits(column: Container) -> void:
 	var box := _page(column, "credits")
-	box.add_child(UI.label(CREDITS, 6))
+	box.add_child(UI.label("Credits", 8, UI.ACCENT))
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 5)
+	box.add_child(grid)
+	for entry in CREDITS:
+		var cell := VBoxContainer.new()
+		cell.add_theme_constant_override("separation", 0)
+		cell.add_child(UI.label(entry[0], 6, UI.ACCENT))
+		var text := UI.label(entry[1], 6)
+		text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		text.custom_minimum_size = Vector2(140, 0)
+		cell.add_child(text)
+		grid.add_child(cell)
 	var back := UI.button("Back")
+	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	back.pressed.connect(func(): Audio.play("select"); _show("main"))
 	box.add_child(back)
 

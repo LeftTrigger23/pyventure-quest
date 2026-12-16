@@ -15,6 +15,7 @@ var was_volumes: Array
 
 func _ready() -> void:
 	setup_screens("screenshots/menus")
+	use_text_size_from_env()
 	was_autosave = Game.autosave
 	was_text_size = Game.text_size
 	was_volumes = [Audio.music_volume, Audio.sfx_volume]
@@ -42,6 +43,13 @@ func _run() -> void:
 	check("no Continue without saves", not title._continue_button.visible)
 	check("Load disabled without saves", title._load_button.disabled)
 	await snap("01_title_empty")
+
+	# Credits: everything on screen, including Back.
+	title._show("credits")
+	await wait(0.2)
+	await snap("01b_credits")
+	await check_page_fits("credits", "credits")
+	title._show("main")
 
 	# New game in slot 2 with a name.
 	await click(title._pages["main"].get_child(1))

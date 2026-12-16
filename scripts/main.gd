@@ -349,6 +349,9 @@ func _build_menu() -> void:
 	_exit_unsaved_button.pressed.connect(_exit_to_title)
 	box.add_child(_exit_unsaved_button)
 	_menu_note = UI.label("", 7, Color("00e436"))
+	# Wrap long notes (the unsaved warning) instead of widening the menu.
+	_menu_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_menu_note.custom_minimum_size = Vector2(140, 0)
 	box.add_child(_menu_note)
 
 	_menu_settings = VBoxContainer.new()

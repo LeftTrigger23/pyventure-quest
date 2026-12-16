@@ -199,13 +199,18 @@ keystores, `.p12`, provisioning profiles) are kept out of git by `.gitignore`.
 ```
 assets/art/tiny16/   pixel art (see CREDITS.md)
 assets/audio/        music and sound effects (see CREDITS.md)
-docs/                stage plans
+assets/controls/     controller pictures and button icons (see CREDITS.md)
+assets/fonts/        the OpenDyslexic font (see CREDITS.md)
+assets/icon.png      the app icon, built by tools/make_icon.gd
+docs/                stage plans, Windows test prompt
 scenes/              title, game and player scenes
 scripts/             game code: levels.gd (maps), stage1.gd and stage2.gd
                      and stage3.gd (lessons), stage_tools.gd (tests, optional topics),
                      missions.gd (Python challenges), game_state.gd (saves),
-                     title.gd and ui.gd (menus)
+                     title.gd and ui.gd (menus), controls.gd and
+                     controls_page.gd (keys, controllers), look.gd (font, contrast)
 tests/               automated tests
+tools/               make_icon.gd (left out of builds)
 ```
 
 ## Adding content

@@ -18,6 +18,9 @@ properly licensed packs. No AI-generated art or audio is used.
   versions of the two people in `characters.png`; Nona is a recoloured ghost
   and Pickle a recoloured slime. Bugsy is the pack's bat, unchanged. The game swaps colours at run
   time (`scripts/character_frames.gd`); the PNG files themselves are unchanged.
+- **App icon:** `assets/icon.png` is the pack's torch tile and player sprite,
+  copied pixel for pixel onto a plain frame and scaled up by
+  `tools/make_icon.gd`. Nothing in it is newly drawn or AI-generated.
 - **Downloaded:** 2026-12-12
 
 ## Music

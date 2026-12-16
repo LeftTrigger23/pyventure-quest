@@ -61,10 +61,12 @@ const KIND_NAMES := {"keyboard": "Keyboard", "xbox": "Xbox", "ps4": "DualShock 4
 const KIND_TITLES := {"keyboard": "Keyboard and mouse", "xbox": "Xbox controller",
 	"ps4": "DualShock 4 (PS4)", "ps5": "DualSense (PS5)"}
 const PICTURES := {
-	"xbox": "res://assets/controls/controller_xboxseries.png",
-	"ps4": "res://assets/controls/controller_playstation4.png",
-	"ps5": "res://assets/controls/controller_playstation5.png",
+	"xbox": "res://assets/controls/controller_xboxseries.svg",
+	"ps4": "res://assets/controls/controller_playstation4.svg",
+	"ps5": "res://assets/controls/controller_playstation5.svg",
+	"keyboard": "res://assets/controls/keyboard.svg",
 }
+const MOUSE_PICTURE := "res://assets/controls/mouse.svg"
 ## The icon for each button on each controller.
 const ICONS := {
 	"xbox": {
@@ -277,4 +279,4 @@ static func icon(kind: String, button: String) -> Texture2D:
 	if not ICONS.has(kind) or ICONS[kind].get(button, "") == "":
 		return null
 	# load() reuses textures that are already loaded.
-	return load("res://assets/controls/%s.png" % ICONS[kind][button])
+	return load("res://assets/controls/%s.svg" % ICONS[kind][button])

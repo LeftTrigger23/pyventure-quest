@@ -11,6 +11,8 @@ signal closed
 var _tabs: Array[Button] = []
 var _back: Button
 var _picture: TextureRect
+## The mouse, under the keyboard on the Keyboard tab.
+var _mouse_picture: TextureRect
 var _rows: VBoxContainer
 var _title: Label
 var _kind := "keyboard"
@@ -134,10 +136,12 @@ func show_kind(kind: String) -> void:
 	_reset.visible = kind == "keyboard"
 	_message.text = ""
 	_message.hide()
+	_picture.texture = load(Controls.PICTURES[kind])
+	_picture.custom_minimum_size = Vector2(44, 44) if kind == "keyboard" else Vector2(88, 88)
+	_mouse_picture.visible = kind == "keyboard"
 	if kind == "keyboard":
-		_picture.hide()
 		var grid := GridContainer.new()
-		grid.columns = 3
+		grid.columns = 2
 		grid.add_theme_constant_override("h_separation", 4)
 		grid.add_theme_constant_override("v_separation", 2)
 		for action in Controls.KEY_ACTION_NAMES:
@@ -149,17 +153,24 @@ func show_kind(kind: String) -> void:
 		_rows.add_child(grid)
 		var note := UI.label(Controls.KEY_NOTES, 6)
 		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		note.custom_minimum_size = Vector2(240, 0)
+		note.custom_minimum_size = Vector2(188, 0)
 		_rows.add_child(note)
 	else:
-		_picture.texture = load(Controls.PICTURES[kind])
-		_picture.show()
 		var rows: Array = Controls.PAD_ROWS.duplicate()
 		if kind != "xbox":
 			rows.append(Controls.TOUCHPAD_ROW)
 		for row in rows:
 			var icons: Array = row[0].map(func(b): return Controls.icon(kind, b))
 			_rows.add_child(_row(icons, "", row[1], font))
+
+
+func _make_picture() -> TextureRect:
+	var picture := TextureRect.new()
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	picture.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	picture.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	return picture
 
 
 func _row(icons: Array, keys: String, text: String, font: int) -> HBoxContainer:
@@ -233,13 +244,16 @@ func _build() -> void:
 	body.add_theme_constant_override("separation", 6)
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(body)
-	_picture = TextureRect.new()
-	_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_picture.custom_minimum_size = Vector2(88, 88)
-	_picture.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_picture.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	body.add_child(_picture)
+	var pictures := VBoxContainer.new()
+	pictures.alignment = BoxContainer.ALIGNMENT_CENTER
+	pictures.add_theme_constant_override("separation", 2)
+	body.add_child(pictures)
+	_picture = _make_picture()
+	pictures.add_child(_picture)
+	_mouse_picture = _make_picture()
+	_mouse_picture.texture = load(Controls.MOUSE_PICTURE)
+	_mouse_picture.custom_minimum_size = Vector2(44, 44)
+	pictures.add_child(_mouse_picture)
 	_rows = VBoxContainer.new()
 	_rows.add_theme_constant_override("separation", 2)
 	_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL

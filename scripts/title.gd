@@ -57,6 +57,7 @@ func _ready() -> void:
 	_build_name(column)
 	_build_settings(column)
 	_build_credits(column)
+	column.add_child(HintBar.new())
 	_show("main")
 
 

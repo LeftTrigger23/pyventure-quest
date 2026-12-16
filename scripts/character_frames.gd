@@ -15,10 +15,7 @@ const SLIME := Vector2i(0, 4)
 const GHOST := Vector2i(6, 4)
 const BAT := Vector2i(3, 4)
 
-# Original colours (DawnBringer 16 palette) used for hair and clothes.
-const HAIR := ["d27d2c", "854c30", "dad45e"]
-const CLOTHES := ["597dce", "30346d", "d04648", "6dc2ca"]
-
+# Colours are from the sprites' DawnBringer 16 palette.
 ## Each look: a sprite block plus colour swaps {from: to}.
 const LOOKS := {
 	"player": {"block": BOY, "swap": {}},

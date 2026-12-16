@@ -55,9 +55,10 @@ properly licensed packs. No AI-generated art or audio is used.
 - **License:** CC0 (https://creativecommons.org/publicdomain/zero/1.0/); the
   pack's license file is `assets/controls/License-Kenney-Input-Prompts.txt`.
 - **Files used, unchanged,** in `assets/controls/`: the vector (SVG)
-  versions of the Xbox Series, DualShock 4 and DualSense controller
-  pictures; the button, stick, D-pad and touchpad icons for those
-  controllers; and the keyboard and mouse pictures. Godot draws them at a
+  versions of the Xbox Series, DualShock 4, DualSense, Nintendo Switch Pro
+  and Switch 2 Pro controller pictures (the Switch 2 one saved as
+  `controller_switch2_pro.svg`); the button, stick, D-pad and touchpad
+  icons for those controllers; and the keyboard and mouse pictures. Godot draws them at a
   larger size when importing, so they stay sharp.
 - **Downloaded:** 2026-12-15
 

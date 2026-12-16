@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cwrac4302b85m"
-path="res://.godot/imported/playstation_button_color_square.svg-62b32363f81dae252b2fe5b91f9cd23b.ctex"
+uid="uid://dju28u0xbxr4f"
+path="res://.godot/imported/switch_button_a.svg-bea881645eca1f8c0af3c425999d0af7.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/controls/playstation_button_color_square.svg"
-dest_files=["res://.godot/imported/playstation_button_color_square.svg-62b32363f81dae252b2fe5b91f9cd23b.ctex"]
+source_file="res://assets/controls/switch_button_a.svg"
+dest_files=["res://.godot/imported/switch_button_a.svg-bea881645eca1f8c0af3c425999d0af7.ctex"]
 
 [params]
 

@@ -45,6 +45,7 @@ func _ready() -> void:
 	_restyle()
 	Game.text_size_changed.connect(_apply_text_size)
 	Game.display_changed.connect(_restyle)
+	Game.input_kind_changed.connect(_label_choices)
 	_panel.hide()
 
 
@@ -201,9 +202,11 @@ func _ask(answers: Array, code_style := true) -> String:
 	_clear_choices()
 	for i in answers.size():
 		var answer: String = answers[i]
-		var button := _make_button("%d  %s" % [i + 1, answer], code_style)
+		var button := _make_button(answer, code_style)
+		button.set_meta("answer", answer)
 		button.pressed.connect(func(): _picked.emit(answer))
 		_choices.add_child(button)
+	_label_choices()
 	_choices.show()
 	_fit.call_deferred()
 	_choices.get_child(0).grab_focus.call_deferred()
@@ -212,6 +215,20 @@ func _ask(answers: Array, code_style := true) -> String:
 	_waiting_for_choice = false
 	Audio.play("select")
 	return str(picked)
+
+
+## Number the answers (1, 2, 3 pick them on a keyboard). With a controller
+## the numbers would mean nothing, so they're left off.
+func _label_choices() -> void:
+	var numbered := Controls.last_kind == "keyboard"
+	for i in _choices.get_child_count():
+		var button: Button = _choices.get_child(i)
+		if not button.has_meta("answer"):
+			continue
+		var answer: String = button.get_meta("answer")
+		button.text = ("%d  %s" % [i + 1, answer]) if numbered else answer
+	if is_open() and _choices.visible:
+		_fit.call_deferred()
 
 
 func _shuffled(q: Dictionary) -> Array:

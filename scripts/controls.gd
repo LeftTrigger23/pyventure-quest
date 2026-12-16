@@ -1,8 +1,11 @@
 class_name Controls
 ## Every key and controller button the game uses, in one place.
-## Works with Xbox controllers and with PlayStation DualShock 4 and DualSense.
+## Works with Xbox controllers, PlayStation DualShock 4 and DualSense, and the
+## Nintendo Switch Pro and Switch 2 Pro Controllers.
 ## Godot names controller buttons by position, so "A" is the bottom face button:
-## A on Xbox, Cross on PlayStation.
+## A on Xbox, Cross on PlayStation, B on Nintendo. Nintendo controllers keep
+## their own layout here, as on a Switch: A (the right button) confirms and B
+## (the bottom one) goes back. See FACE_ACTIONS.
 ## The button icons and controller pictures are from Kenney's Input Prompts
 ## (CC0); see CREDITS.md.
 
@@ -40,12 +43,16 @@ const PAD_BUTTONS := {
 	"move_right": [JOY_BUTTON_DPAD_RIGHT],
 	"move_up": [JOY_BUTTON_DPAD_UP],
 	"move_down": [JOY_BUTTON_DPAD_DOWN],
-	"interact": [JOY_BUTTON_A],
 	"pause": [JOY_BUTTON_START],
 	"mute": [JOY_BUTTON_BACK],
-	"ui_accept": [JOY_BUTTON_A],
-	"ui_cancel": [JOY_BUTTON_B],
 }
+## Confirm and back: the bottom and right face buttons, swapped on Nintendo
+## controllers. "confirm" is A on Xbox, Cross on PlayStation, A on Nintendo.
+const FACE_ACTIONS := {"interact": "confirm", "ui_accept": "confirm", "ui_cancel": "back"}
+## Nintendo's USB vendor ID, and the product IDs of the controllers it makes.
+const NINTENDO_VENDOR := 0x057e
+const SWITCH2_PRODUCTS := [0x2069, 0x2066, 0x2067, 0x2073]
+const SWITCH_PRODUCTS := [0x2009, 0x2006, 0x2007, 0x200e]
 ## Left stick directions for walking.
 const PAD_AXES := {
 	"move_left": [JOY_AXIS_LEFT_X, -1.0],
@@ -54,16 +61,20 @@ const PAD_AXES := {
 	"move_down": [JOY_AXIS_LEFT_Y, 1.0],
 }
 
-const KINDS := ["keyboard", "xbox", "ps4", "ps5"]
+const KINDS := ["keyboard", "xbox", "ps4", "ps5", "switch", "switch2"]
 ## Tab names. DualShock 4 (PS4) and DualSense (PS5) are separate controllers
 ## with their own pictures and icons: Share vs Create, and different Options.
-const KIND_NAMES := {"keyboard": "Keyboard", "xbox": "Xbox", "ps4": "DualShock 4", "ps5": "DualSense"}
-const KIND_TITLES := {"keyboard": "Keyboard and mouse", "xbox": "Xbox controller",
-	"ps4": "DualShock 4 (PS4)", "ps5": "DualSense (PS5)"}
+## So are the Switch Pro and Switch 2 Pro Controllers (the Switch 2's has a
+## C button and GL/GR buttons on the back, which this game doesn't use).
+const KIND_NAMES := {"keyboard": "Keyboard", "xbox": "Xbox", "ps4": "DualShock 4", "ps5": "DualSense",
+	"switch": "Switch Pro", "switch2": "Switch 2 Pro"}
+const NINTENDO_KINDS := ["switch", "switch2"]
 const PICTURES := {
 	"xbox": "res://assets/controls/controller_xboxseries.svg",
 	"ps4": "res://assets/controls/controller_playstation4.svg",
 	"ps5": "res://assets/controls/controller_playstation5.svg",
+	"switch": "res://assets/controls/controller_switch_pro.svg",
+	"switch2": "res://assets/controls/controller_switch2_pro.svg",
 	"keyboard": "res://assets/controls/keyboard.svg",
 }
 const MOUSE_PICTURE := "res://assets/controls/mouse.svg"
@@ -84,6 +95,16 @@ const ICONS := {
 		"b": "playstation_button_color_circle", "start": "playstation5_button_options",
 		"back": "playstation5_button_create", "touchpad": "playstation5_touchpad",
 	},
+	"switch": {
+		"stick": "switch_stick_l", "dpad": "switch_dpad", "a": "switch_button_a",
+		"b": "switch_button_b", "start": "switch_button_plus", "back": "switch_button_minus",
+		"touchpad": "",
+	},
+	"switch2": {
+		"stick": "switch_stick_l", "dpad": "switch_dpad", "a": "switch_button_a",
+		"b": "switch_button_b", "start": "switch_button_plus", "back": "switch_button_minus",
+		"touchpad": "",
+	},
 }
 ## The controls page: [icons, what they do]. Keyboard rows use key names.
 const PAD_ROWS := [
@@ -93,11 +114,22 @@ const PAD_ROWS := [
 	[["start"], "Open the game menu"],
 	[["back"], "Sound on or off"],
 ]
+## Nintendo controllers only: their A and B are the other way round.
+const NINTENDO_ROW := [[], "A is on the right, as on the Switch."]
 ## PlayStation controllers only.
 const TOUCHPAD_ROW := [["touchpad"], "Touchpad: slide to move the pointer, press to click"]
 const KEY_NOTES := "Arrow keys, Space, Enter and Esc always work too. 1, 2, 3 pick an answer. Mouse: hold on the map to walk there, or click any button."
 
-## The kind of controller used last: "keyboard", "xbox", "ps4" or "ps5".
+## Tests set this so the real mouse (moved by a person or the system during a
+## test) can't switch hints; the tests' own mouse events use TEST_DEVICE.
+static var ignore_real_mouse := false
+const TEST_DEVICE := 77
+
+## Tests pretend a device is a given kind: {device: kind}.
+static var kind_overrides := {}
+
+## The kind of controller used last: "keyboard", "xbox", "ps4", "ps5",
+## "switch" or "switch2".
 static var last_kind := "keyboard"
 ## The player's chosen keys (see DEFAULT_KEYS).
 static var keys := DEFAULT_KEYS.duplicate()
@@ -126,12 +158,42 @@ static func setup() -> void:
 			event.device = -1
 			if not InputMap.action_has_event(action, event):
 				InputMap.action_add_event(action, event)
+	bind_face_buttons()
 	for action in PAD_AXES:
 		var event := InputEventJoypadMotion.new()
 		event.axis = PAD_AXES[action][0]
 		event.axis_value = PAD_AXES[action][1]
 		event.device = -1
 		if not InputMap.action_has_event(action, event):
+			InputMap.action_add_event(action, event)
+
+
+## Bind confirm and back. With only Xbox and PlayStation controllers, one
+## binding covers every device. With a Nintendo controller connected, each
+## controller gets its own, so the Switch's A (right) confirms while an Xbox
+## pad's A (bottom) still does too. Called again when controllers connect.
+static func bind_face_buttons() -> void:
+	for action in FACE_ACTIONS:
+		if not InputMap.has_action(action):
+			InputMap.add_action(action, DEADZONE)
+		for event in InputMap.action_get_events(action):
+			if event is InputEventJoypadButton and event.button_index in [JOY_BUTTON_A, JOY_BUTTON_B]:
+				InputMap.action_erase_event(action, event)
+	var devices: Array = Input.get_connected_joypads()
+	for device in kind_overrides:
+		if not device in devices:
+			devices.append(device)
+	var any_nintendo := devices.any(func(d): return kind_of_device(d) in NINTENDO_KINDS)
+	if not any_nintendo:
+		devices = [-1]
+	for device in devices:
+		var nintendo: bool = device != -1 and kind_of_device(device) in NINTENDO_KINDS
+		for action in FACE_ACTIONS:
+			var confirm: bool = FACE_ACTIONS[action] == "confirm"
+			var event := InputEventJoypadButton.new()
+			event.device = device
+			# Positional names: JOY_BUTTON_A is the bottom button, B the right.
+			event.button_index = JOY_BUTTON_A if confirm != nintendo else JOY_BUTTON_B
 			InputMap.action_add_event(action, event)
 
 
@@ -242,12 +304,25 @@ static func _pointer_in_window(window: Window) -> Vector2:
 
 ## The kind of controller for a connected device, from its name.
 static func kind_of_device(device: int) -> String:
+	if kind_overrides.has(device):
+		return kind_overrides[device]
+	var info := Input.get_joy_info(device)
+	if int(info.get("vendor_id", 0)) == NINTENDO_VENDOR:
+		var product := int(info.get("product_id", 0))
+		if product in SWITCH2_PRODUCTS:
+			return "switch2"
+		if product in SWITCH_PRODUCTS:
+			return "switch"
 	return kind_of_name(Input.get_joy_name(device))
 
 
 ## The kind of controller from its name, such as "DualSense Wireless Controller".
 static func kind_of_name(joy_name: String) -> String:
 	var name := joy_name.to_lower()
+	if name.contains("switch 2") or name.contains("switch2"):
+		return "switch2"
+	if name.contains("switch") or name.contains("nintendo") or name.contains("joy-con"):
+		return "switch"
 	if name.contains("dualsense") or name.contains("ps5"):
 		return "ps5"
 	if name.contains("ps4") or name.contains("dualshock") or name.contains("playstation") \
@@ -259,6 +334,8 @@ static func kind_of_name(joy_name: String) -> String:
 ## Note which kind of controller the player is using. Returns true if it changed.
 static func note_event(event: InputEvent) -> bool:
 	var kind := last_kind
+	if ignore_real_mouse and (event is InputEventMouse) and event.device != TEST_DEVICE:
+		return false
 	if event is InputEventKey:
 		kind = "keyboard"
 	elif event is InputEventMouseButton:

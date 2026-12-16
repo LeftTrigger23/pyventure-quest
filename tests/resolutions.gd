@@ -14,6 +14,7 @@ const SIZES := [
 	Vector2i(1024, 768), Vector2i(2560, 1080), Vector2i(960, 540),
 ]
 
+const FOLDER := "user://test_saves_resolutions/"
 var settings_backup := ""
 
 
@@ -21,6 +22,9 @@ func _ready() -> void:
 	setup_screens("screenshots/resolutions")
 	use_text_size_from_env()
 	settings_backup = FileAccess.get_file_as_string("user://settings.cfg")
+	# Its own save folder, so the title screen never shows a real save.
+	DirAccess.make_dir_recursive_absolute(FOLDER)
+	Game.save_folder = FOLDER
 	_run.call_deferred()
 
 
@@ -35,9 +39,27 @@ func _run() -> void:
 			label += " (screen too small: got %dx%d)" % [got.x, got.y]
 		await _check_title(label, "%dx%d" % [wanted.x, wanted.y])
 		await _check_game(label, "%dx%d" % [wanted.x, wanted.y])
+	await _check_maximized()
 	DisplayServer.window_set_size(Vector2i(1280, 720))
 	Game.delete_save(0)
 	finish()
+
+
+## Maximized, the game fills the window (fractional scale), and the title
+## screen still fits; back in a normal window, whole-number scaling returns.
+func _check_maximized() -> void:
+	DisplayServer.window_set_size(Vector2i(1280, 720))
+	await wait(0.3)
+	get_window().mode = Window.MODE_MAXIMIZED
+	await wait(1.5)
+	var size := Vector2(get_window().size)
+	var scale := get_viewport().get_final_transform().get_scale().x
+	var filled := maxf(320.0 * scale / size.x, 180.0 * scale / size.y)
+	check("maximized: the game fills the window", get_window().content_scale_stretch == Window.CONTENT_SCALE_STRETCH_FRACTIONAL and filled > 0.99, [size, scale])
+	await _check_title("maximized", "maximized")
+	get_window().mode = Window.MODE_WINDOWED
+	await wait(1.5)
+	check("windowed again: whole-number scale", get_window().content_scale_stretch == Window.CONTENT_SCALE_STRETCH_INTEGER)
 
 
 ## True if every visible Control under `root` is fully on screen.

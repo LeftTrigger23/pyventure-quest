@@ -16,9 +16,12 @@ area of Stage 2, where Ada asks you to relight the beacon.
   Claude Code session on a Windows PC to set it up and test it.
 - **Android and iOS:** coming soon. Export presets exist, but these builds are
   not tested yet.
-- **Controllers:** Xbox, DualShock 4 (PS4) and DualSense (PS5), over USB or
-  Bluetooth. Godot reads them directly (through SDL), so no extra drivers
-  such as DS4Windows or Steam are needed.
+- **Controllers:** Xbox, DualShock 4 (PS4), DualSense (PS5), Switch Pro and
+  Switch 2 Pro, over USB or Bluetooth. Godot reads them directly (through
+  SDL), so no extra drivers such as DS4Windows or Steam are needed. The game
+  switches hints, icons and the Controls tab to whichever controller was used
+  last. Nintendo controllers keep their own layout: A (right) confirms and B
+  (bottom) goes back, as on a Switch, even with an Xbox pad connected too.
 
 ## What's in the game
 **Stage 1 · The Archive** (the prologue), where a new game starts:
@@ -86,8 +89,9 @@ On the title screen, or in the game menu (Esc → Settings):
 - **Font:** Standard or OpenDyslexic, a font designed for readers with dyslexia.
 - **High contrast:** black panels, white outlined text and a thick yellow
   outline on the selected button.
-- **Controls:** a page with the keyboard, Xbox, DualShock 4 and DualSense
-  layouts, each controller with its picture and what every button does. On
+- **Controls:** a page with the keyboard and mouse, Xbox, DualShock 4,
+  DualSense, Switch Pro and Switch 2 Pro layouts, each controller with its
+  picture and what every button does. Moving onto a tab shows its page. On
   the Keyboard tab you can change keys (Reset keys puts them back). Arrow keys,
   Space, Enter and Esc always work too.
 - A save from v0.1 moves into slot 1 automatically.
@@ -119,16 +123,20 @@ The first start takes a little longer while Godot imports the art and sound.
 Or open Godot, choose **Import**, pick this folder's `project.godot`, and press **F5**.
 
 ### Controls
-| Action | Keyboard | Xbox | DualShock 4 / DualSense | Touch / mouse |
-|---|---|---|---|---|
-| Walk | Arrows or WASD | Left stick or D-pad | Left stick or D-pad | Hold where you want to go |
-| Talk, read or open (when next to it) | E, Space or Enter | A | Cross | Tap the button at the bottom right |
-| Choose an answer | 1, 2 or 3 | D-pad, then A | D-pad, then Cross | Tap the answer |
-| Continue | Enter or Space | A | Cross | Tap **Continue** |
-| Back, close a menu | Esc | B | Circle | Tap **Back** |
-| Game menu (save, settings, exit) | Esc | Menu | Options | Tap **Menu** at the top right |
-| Sound on/off | M | View | Share (DS4) / Create (DualSense) | Game menu → Sound |
-| Pointer | Mouse | | Touchpad: slide to move, press to click | |
+| Action | Keyboard | Xbox | DualShock 4 / DualSense | Switch Pro / Switch 2 Pro | Touch / mouse |
+|---|---|---|---|---|---|
+| Walk | Arrows or WASD | Left stick or D-pad | Left stick or D-pad | Left stick or D-pad | Hold where you want to go |
+| Talk, read or open (when next to it) | E, Space or Enter | A | Cross | A (right) | Tap the button at the bottom right |
+| Choose an answer | 1, 2 or 3 | D-pad, then A | D-pad, then Cross | D-pad, then A | Tap the answer |
+| Continue | Enter or Space | A | Cross | A | Tap **Continue** |
+| Back, close a menu | Esc | B | Circle | B (bottom) | Tap **Back** |
+| Game menu (save, settings, exit) | Esc | Menu | Options | + | Tap **Menu** at the top right |
+| Sound on/off | M | View | Share (DS4) / Create (DualSense) | − | Game menu → Sound |
+| Pointer | Mouse | | Touchpad: slide to move, press to click | | |
+
+With a controller, menus show its A and B buttons at the bottom, and answers
+drop their 1, 2, 3 numbers. Maximized or full screen, the game fills the
+screen; in a normal window it scales by whole numbers so pixels stay even.
 
 Keys can be changed in Settings → Controls. On-screen hints switch to the
 controller's button icons as soon as a controller is used, and the mouse

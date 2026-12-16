@@ -373,6 +373,7 @@ func _build_menu() -> void:
 	var back := UI.button("Back", 150, 12, 7)
 	back.pressed.connect(_show_menu_settings.bind(false))
 	_menu_settings.add_child(back)
+	pages.add_child(HintBar.new())
 
 
 ## Switch the game menu between its main page and the settings page.

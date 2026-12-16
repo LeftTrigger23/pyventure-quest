@@ -25,12 +25,19 @@ func _ready() -> void:
 	_run.call_deferred()
 
 
-func pad(button: JoyButton, pressed: bool) -> void:
+func pad(button: JoyButton, pressed: bool, device := 0) -> void:
 	var event := InputEventJoypadButton.new()
 	event.button_index = button
 	event.pressed = pressed
-	event.device = 0
+	event.device = device
 	Input.parse_input_event(event)
+
+
+func pad_tap_on(device: int, button: JoyButton) -> void:
+	pad(button, true, device)
+	await wait(0.05)
+	pad(button, false, device)
+	await wait(0.2)
 
 
 func pad_tap(button: JoyButton) -> void:
@@ -52,7 +59,10 @@ func _run() -> void:
 	await wait(0.4)
 	for pair in [["Xbox Series X Controller", "xbox"], ["XInput Gamepad", "xbox"],
 			["PS4 Controller", "ps4"], ["Sony DualShock 4", "ps4"],
-			["PS5 Controller", "ps5"], ["DualSense Wireless Controller", "ps5"]]:
+			["PS5 Controller", "ps5"], ["DualSense Wireless Controller", "ps5"],
+			["Nintendo Switch Pro Controller", "switch"], ["Switch Pro Controller", "switch"],
+			["Joy-Con (L/R)", "switch"], ["Nintendo Switch 2 Pro Controller", "switch2"],
+			["Switch 2 Pro Controller", "switch2"]]:
 		check("'%s' is %s" % pair, Controls.kind_of_name(pair[0]) == pair[1], Controls.kind_of_name(pair[0]))
 
 	# Keyboard hints first.
@@ -143,7 +153,8 @@ func _run() -> void:
 		check("D-pad and A pick the Xbox tab", page._kind == "xbox", page._kind)
 		await pad_tap(JOY_BUTTON_DPAD_LEFT)
 		await pad_tap(JOY_BUTTON_DPAD_LEFT)
-		check("focus wraps around the tabs", get_viewport().gui_get_focus_owner() == page._tabs[3])
+		check("focus wraps around the tabs", get_viewport().gui_get_focus_owner() == page._tabs[page._tabs.size() - 1])
+		check("moving onto a tab shows its page", page._kind == Controls.KINDS[page._tabs.size() - 1], page._kind)
 		await pad_tap(JOY_BUTTON_DPAD_DOWN)
 		check("down goes to Back", get_viewport().gui_get_focus_owner() == page._back)
 		await pad_tap(JOY_BUTTON_B)
@@ -175,6 +186,7 @@ func _run() -> void:
 
 	# Moving the mouse brings the pointer back.
 	var motion := InputEventMouseMotion.new()
+	motion.device = Controls.TEST_DEVICE
 	motion.position = Vector2(100, 100)
 	motion.relative = Vector2(12, 0)
 	Input.parse_input_event(motion)
@@ -182,6 +194,35 @@ func _run() -> void:
 	check("mouse movement shows the pointer", Input.mouse_mode == Input.MOUSE_MODE_VISIBLE and Controls.last_kind == "keyboard", Controls.last_kind)
 	await pad_tap(JOY_BUTTON_X)
 	check("controller hides it again", Input.mouse_mode == Input.MOUSE_MODE_HIDDEN)
+
+	# A Switch Pro Controller (pretend device 5) next to the Xbox pad (0):
+	# on the Switch, A (the right button) confirms and B (the bottom) goes
+	# back; the Xbox pad keeps A (bottom) to confirm.
+	Controls.kind_overrides = {0: "xbox", 5: "switch"}
+	Controls.bind_face_buttons()
+	main._toggle_menu(true)
+	await wait(0.2)
+	await pad_tap_on(5, JOY_BUTTON_B)
+	check("Switch: right button (A) picks Resume", not main._menu.visible)
+	check("Switch hints in use", Controls.last_kind == "switch" and main._menu_button.icon == Controls.icon("switch", "start"), Controls.last_kind)
+	main._toggle_menu(true)
+	await wait(0.2)
+	await pad_tap_on(5, JOY_BUTTON_A)
+	check("Switch: bottom button (B) closes the menu", not main._menu.visible)
+	main._toggle_menu(true)
+	await wait(0.2)
+	await pad_tap_on(0, JOY_BUTTON_A)
+	check("Xbox pad alongside: its A still picks Resume", not main._menu.visible and Controls.last_kind == "xbox", Controls.last_kind)
+	Controls.kind_overrides = {5: "switch2"}
+	Controls.bind_face_buttons()
+	main._toggle_menu(true)
+	await wait(0.2)
+	await pad_tap_on(5, JOY_BUTTON_B)
+	check("Switch 2 Pro: right button (A) picks Resume", not main._menu.visible and Controls.last_kind == "switch2", Controls.last_kind)
+	check("Switch 2 Pro menu icon is +", main._menu_button.icon == Controls.icon("switch2", "start"))
+	await snap("04_switch2_hints")
+	Controls.kind_overrides = {}
+	Controls.bind_face_buttons()
 
 	# Back to the keyboard.
 	await tap(KEY_LEFT)

@@ -42,6 +42,7 @@ func _ready() -> void:
 		button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		box.add_child(button)
 		_buttons.append(button)
+	box.add_child(HintBar.new())
 	_buttons[0].pressed.connect(func():
 		Audio.play("select")
 		save_game.call()

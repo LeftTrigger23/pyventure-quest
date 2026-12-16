@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ccqnylbcak8x8"
-path="res://.godot/imported/playstation_button_color_triangle.svg-54f2e6ef92aaefdbd8eae2247fac63f7.ctex"
+uid="uid://bysl0v8toe051"
+path="res://.godot/imported/switch_stick_l.svg-55d63fb9728020b653444aff24d712d7.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/controls/playstation_button_color_triangle.svg"
-dest_files=["res://.godot/imported/playstation_button_color_triangle.svg-54f2e6ef92aaefdbd8eae2247fac63f7.ctex"]
+source_file="res://assets/controls/switch_stick_l.svg"
+dest_files=["res://.godot/imported/switch_stick_l.svg-55d63fb9728020b653444aff24d712d7.ctex"]
 
 [params]
 

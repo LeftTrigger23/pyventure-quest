@@ -14,7 +14,6 @@ var _picture: TextureRect
 ## The mouse, under the keyboard on the Keyboard tab.
 var _mouse_picture: TextureRect
 var _rows: VBoxContainer
-var _title: Label
 var _kind := "keyboard"
 ## The action waiting for a new key, or "".
 var _waiting := ""
@@ -129,7 +128,6 @@ func show_kind(kind: String) -> void:
 	var focused := get_viewport().gui_get_focus_owner()
 	if focused in _tabs and focused != _tabs[Controls.KINDS.find(kind)]:
 		_tabs[Controls.KINDS.find(kind)].grab_focus()
-	_title.text = "Controls: " + Controls.KIND_TITLES[kind]
 	for child in _rows.get_children():
 		_rows.remove_child(child)
 		child.queue_free()
@@ -162,8 +160,10 @@ func show_kind(kind: String) -> void:
 		_rows.add_child(note)
 	else:
 		var rows: Array = Controls.PAD_ROWS.duplicate()
-		if kind != "xbox":
+		if kind in ["ps4", "ps5"]:
 			rows.append(Controls.TOUCHPAD_ROW)
+		if kind in Controls.NINTENDO_KINDS:
+			rows.append(Controls.NINTENDO_ROW)
 		for row in rows:
 			var icons: Array = row[0].map(func(b): return Controls.icon(kind, b))
 			_rows.add_child(_row(icons, "", row[1], font))
@@ -216,23 +216,24 @@ func _build() -> void:
 	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	panel.offset_left = 8
 	panel.offset_right = -8
-	panel.offset_top = 6
-	panel.offset_bottom = -6
+	panel.offset_top = 4
+	panel.offset_bottom = -4
 	add_child(panel)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 3)
 	panel.add_child(column)
 
-	_title = UI.label("Controls", 8)
-	_title.add_theme_color_override("font_color", Color("ffec27"))
-	column.add_child(_title)
-
-	var tab_row := HBoxContainer.new()
-	tab_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	tab_row.add_theme_constant_override("separation", 3)
-	column.add_child(tab_row)
+	# Six tabs, two rows of three (one row is too wide with OpenDyslexic).
+	# The selected tab names the controller, so there's no title line.
+	var tab_center := CenterContainer.new()
+	column.add_child(tab_center)
+	var tab_row := GridContainer.new()
+	tab_row.columns = 3
+	tab_row.add_theme_constant_override("h_separation", 2)
+	tab_row.add_theme_constant_override("v_separation", 1)
+	tab_center.add_child(tab_row)
 	for kind in Controls.KINDS:
-		var tab := UI.button(Controls.KIND_NAMES[kind], 60, 12, 7)
+		var tab := UI.button(Controls.KIND_NAMES[kind], 88, 11, 6)
 		tab.toggle_mode = true
 		# The selected tab has yellow text; the white outline is the focus.
 		tab.add_theme_color_override("font_pressed_color", Color("ffec27"))
@@ -242,6 +243,11 @@ func _build() -> void:
 		tab.pressed.connect(func():
 			Audio.play("select")
 			show_kind(kind))
+		# Moving onto a tab (D-pad, arrows, Tab) shows its page at once.
+		tab.focus_entered.connect(func():
+			if _kind != kind:
+				Audio.play("select")
+				show_kind(kind))
 		tab_row.add_child(tab)
 		_tabs.append(tab)
 
@@ -289,3 +295,8 @@ func _build() -> void:
 		var tab := _tabs[i]
 		tab.focus_neighbor_left = tab.get_path_to(_tabs[(i - 1 + _tabs.size()) % _tabs.size()])
 		tab.focus_neighbor_right = tab.get_path_to(_tabs[(i + 1) % _tabs.size()])
+		# Up and down move between the two rows.
+		if i < 3:
+			tab.focus_neighbor_bottom = tab.get_path_to(_tabs[i + 3])
+		else:
+			tab.focus_neighbor_top = tab.get_path_to(_tabs[i - 3])

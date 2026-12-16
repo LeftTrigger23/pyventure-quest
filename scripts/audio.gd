@@ -143,7 +143,7 @@ func _notification(what: int) -> void:
 
 ## Stop all sound, give the audio server a moment to let go of it, then quit.
 ## Quitting while music plays makes Godot warn about leaked audio objects.
-func quit_game() -> void:
+func quit_game(exit_code := 0) -> void:
 	_music_player.stop()
 	_music_player.stream = null
 	for player in _sfx_players:
@@ -151,7 +151,7 @@ func quit_game() -> void:
 		player.stream = null
 	current_music = ""
 	await get_tree().create_timer(0.1).timeout
-	get_tree().quit()
+	get_tree().quit(exit_code)
 
 
 func _exit_tree() -> void:

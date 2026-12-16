@@ -66,6 +66,8 @@ func _ready() -> void:
 		_windowed_choice = window_choice
 	Controls.load_keys(config)
 	Controls.setup()
+	# A Switch controller plugged in mid-game gets its A/B layout at once.
+	Input.joy_connection_changed.connect(func(_device, _connected): Controls.bind_face_buttons())
 	Look.apply(get_tree().root)
 	apply_window.call_deferred()
 	_move_old_save()
@@ -150,6 +152,17 @@ func apply_window() -> void:
 		window.position = usable.position + (usable.size - wanted) / 2 + Vector2i(0, TITLE_BAR / 2)
 
 
+## Whole-number scaling keeps pixels even in a normal window. Maximized or
+## full screen, scale to fill the screen instead: a whole number can leave
+## wide empty borders (a maximized 2560x1337 window would stay at 7x).
+func _update_stretch() -> void:
+	var window := get_window()
+	var big := window.mode in [Window.MODE_MAXIMIZED, Window.MODE_FULLSCREEN, Window.MODE_EXCLUSIVE_FULLSCREEN]
+	var stretch := Window.CONTENT_SCALE_STRETCH_FRACTIONAL if big else Window.CONTENT_SCALE_STRETCH_INTEGER
+	if window.content_scale_stretch != stretch:
+		window.content_scale_stretch = stretch
+
+
 ## Notice whether the keyboard or a controller is in use, for button hints.
 func _input(event: InputEvent) -> void:
 	# F11 (or Alt+Enter) switches full screen on and off.
@@ -166,6 +179,9 @@ func _input(event: InputEvent) -> void:
 
 
 func _process(_delta: float) -> void:
+	# The window's mode can change after its size_changed signal (maximizing
+	# on macOS), so check each frame; it's only a comparison.
+	_update_stretch()
 	if Controls.touchpad_move(get_window()):
 		Controls.update_pointer()
 		input_kind_changed.emit()
@@ -244,11 +260,6 @@ func slot_path(n: int) -> String:
 
 func has_save(n := -1) -> bool:
 	return FileAccess.file_exists(slot_path(slot if n == -1 else n))
-
-
-## True if any visible slot has a save.
-func any_save() -> bool:
-	return latest_slot() != 0
 
 
 ## The visible slot played most recently, or 0 if there are none.

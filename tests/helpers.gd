@@ -40,6 +40,7 @@ func dialogue_fits(dialogue) -> bool:
 
 
 func setup_screens(folder: String) -> void:
+	Controls.ignore_real_mouse = true
 	shot_dir = OS.get_user_data_dir() + "/" + folder
 	DirAccess.make_dir_recursive_absolute(shot_dir)
 
@@ -53,7 +54,9 @@ func check(label: String, ok: bool, detail = "") -> void:
 func finish() -> void:
 	check("every page fits on screen", overflows.is_empty(), overflows)
 	print("RESULT: %s (%d failures)" % ["PASS" if failures == 0 else "FAIL", failures])
-	get_tree().quit(1 if failures > 0 else 0)
+	# Quit the way the game does, releasing audio first (no leak warnings).
+	get_tree().paused = false
+	Audio.quit_game(1 if failures > 0 else 0)
 
 
 func key(code: int, pressed: bool) -> void:
@@ -89,6 +92,7 @@ func click(control: Control) -> void:
 	var pos: Vector2 = get_viewport().get_screen_transform() * control.get_global_rect().get_center()
 	for pressed in [true, false]:
 		var e := InputEventMouseButton.new()
+		e.device = Controls.TEST_DEVICE
 		e.button_index = MOUSE_BUTTON_LEFT
 		e.position = pos
 		e.global_position = pos

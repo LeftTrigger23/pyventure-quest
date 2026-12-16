@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c2xqtqpamjox0"
-path="res://.godot/imported/xbox_button_color_x.svg-6493f1b2228ceb47e1ada50d60847ae0.ctex"
+uid="uid://bi43iu1mki2ub"
+path="res://.godot/imported/switch_dpad.svg-337ff32d687b7b61ce2aa4017cd825ba.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/controls/xbox_button_color_x.svg"
-dest_files=["res://.godot/imported/xbox_button_color_x.svg-6493f1b2228ceb47e1ada50d60847ae0.ctex"]
+source_file="res://assets/controls/switch_dpad.svg"
+dest_files=["res://.godot/imported/switch_dpad.svg-337ff32d687b7b61ce2aa4017cd825ba.ctex"]
 
 [params]
 

@@ -200,8 +200,11 @@ To build the Windows game (one `.exe` with everything inside):
 godot --headless --path ~/Projects/PyventureQuest --export-release Windows build/windows/PyventureQuest.exe
 ```
 
-The Windows build isn't code-signed, so Windows SmartScreen warns the first
-time: click **More info → Run anyway**.
+The Windows build isn't code-signed, so Windows may warn you when you open
+it. If it says **"Windows protected your PC"**, click **More info**, then
+**Run anyway**. If it shows **"Open File - Security Warning"** instead, click
+**Run** (untick **Always ask before opening this file** to stop it asking
+every time).
 
 Before the first export:
 

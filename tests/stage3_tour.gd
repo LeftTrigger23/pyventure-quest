@@ -52,7 +52,8 @@ func _run() -> void:
 	await visit("kernel", "kernel_test")
 	check("stage 3 badge earned", Game.is_done(Stage3.TEST_ID))
 	await snap("02_hud_after_stage3")
-	check("HUD shows everything", main._progress_label.text == "Lessons 5/5   Badge ✓   ★ Errors   ★ Debugging   ★ Lambda", main._progress_label.text)
+	check("HUD shows everything", main._progress_label.text == "Lessons 5/5   Badge ✓\n★ Errors  ★ Debugging  ★ Lambda", main._progress_label.text)
+	check("HUD stays clear of the Menu button", not main._progress_label.get_global_rect().intersects(main._menu_button.get_global_rect()))
 
 	# The ending: watch the pages, but stop before the scene changes.
 	main.set_meta("test_no_exit", true)

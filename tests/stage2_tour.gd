@@ -53,7 +53,8 @@ func _run() -> void:
 	await visit("root", "root_test")
 	check("stage 2 badge earned", Game.is_done(Stage2.TEST_ID))
 	await snap("02_hud_after_stage2")
-	check("HUD shows everything", main._progress_label.text == "Lessons 6/6   Badge ✓   ★ Sets   ★ Files", main._progress_label.text)
+	check("HUD shows everything", main._progress_label.text == "Lessons 6/6   Badge ✓\n★ Sets  ★ Files", main._progress_label.text)
+	check("HUD stays clear of the Menu button", not main._progress_label.get_global_rect().intersects(main._menu_button.get_global_rect()))
 
 	for prop in ["terminal", "beacon"]:
 		await visit(prop, "")

@@ -150,8 +150,17 @@ func _run() -> void:
 	await wait(0.2)
 	var resume: Button = main._resume_button
 	var centre := resume.get_global_rect().get_center()
-	Input.warp_mouse(get_viewport().get_screen_transform() * centre)
-	await wait(0.2)
+	var target := get_viewport().get_screen_transform() * resume.get_global_rect()
+	# Moving the pointer can take a moment to land (seen on Windows at 150%
+	# scaling), so wait until the game sees it over Resume.
+	var landed := false
+	for attempt in 10:
+		Input.warp_mouse(get_viewport().get_screen_transform() * centre)
+		await wait(0.1)
+		if target.has_point(Controls._pointer_in_window(get_window())):
+			landed = true
+			break
+	check("pointer moved over Resume", landed, [Controls._pointer_in_window(get_window()), target])
 	var press := InputEventJoypadButton.new()
 	press.button_index = JOY_BUTTON_TOUCHPAD
 	press.pressed = true

@@ -39,12 +39,15 @@ var _menu_settings: Control
 var _fade: ColorRect
 var _beacon_light: PointLight2D
 ## Set after warning once about quitting with unsaved progress.
-var _quit_warned := false
+var quit_box: QuitBox
 
 
 func _ready() -> void:
 	Controls.setup()
 	_build_hud()
+	quit_box = QuitBox.new()
+	quit_box.save_game = save_now
+	add_child(quit_box)
 	dialogue.closed.connect(func(): _dialogue_closed_at = Time.get_ticks_msec())
 	Game.progress_changed.connect(_update_hud)
 	_load_level(Game.level_id, Game.spawn_cell)
@@ -242,10 +245,14 @@ func _update_hud() -> void:
 	var parts := ["Lessons %d/%d" % [stage.lessons_done(), stage.LESSONS.size()]]
 	if Game.is_done(stage.TEST_ID):
 		parts.append("Badge ✓")
+	var stars := []
 	for id in stage.OPTIONALS:
 		if Game.is_done(id):
-			parts.append("★ " + stage.OPTIONALS[id])
+			stars.append("★ " + stage.OPTIONALS[id])
+	# Stars go on their own line so the row stays clear of the Menu button.
 	_progress_label.text = "   ".join(parts)
+	if not stars.is_empty():
+		_progress_label.text += "\n" + "  ".join(stars)
 
 
 func _build_hud() -> void:
@@ -259,6 +266,9 @@ func _build_hud() -> void:
 
 	_progress_label = _hud_label(7)
 	_progress_label.position = Vector2(4, 12)
+	# Wraps rather than running under the Menu button.
+	_progress_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_progress_label.custom_minimum_size = Vector2(200, 0)
 	hud.add_child(_progress_label)
 
 	_menu_button = _hud_button("Menu (Esc)")
@@ -381,6 +391,9 @@ func _toggle_menu(open: bool) -> void:
 	Audio.play("select")
 	_menu.visible = open
 	_busy = open
+	# The menu panel would cover part of the stage name and progress.
+	_title_label.visible = not open
+	_progress_label.visible = not open
 	player.can_move = not open
 	_menu_button.visible = not open
 	_update_talk_button()
@@ -408,17 +421,15 @@ func finish_game() -> void:
 ## Called by Audio when the window is closed or Cmd+Q is pressed. With
 ## autosave off and unsaved progress, the first try opens the game menu with
 ## a warning instead; closing again quits without saving.
+## With autosave off and unsaved progress, the first close shows the quit box
+## (even mid-conversation); closing again while it shows quits.
 func allow_quit() -> bool:
-	if Game.autosave or not Game.unsaved or _quit_warned:
+	if Game.autosave or not Game.unsaved:
 		return true
-	_quit_warned = true
-	if dialogue.is_open():
-		return true
-	if not _menu.visible:
-		_toggle_menu(true)
-	_show_menu_settings(false)
-	_menu_note.add_theme_color_override("font_color", Color("ff77a8"))
-	_menu_note.text = "Unsaved progress! Save, or quit again to leave without saving."
+	if quit_box.visible:
+		quit_box.quit_game.call()
+	else:
+		quit_box.open()
 	return false
 
 

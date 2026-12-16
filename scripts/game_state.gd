@@ -68,19 +68,23 @@ func _ready() -> void:
 	_move_old_save()
 
 
-## Make sure the window fits on small screens (a 1366x768 laptop can't show
-## 1280x720 plus a title bar and taskbar): use the largest whole-number scale
-## of 320x180 that fits the usable screen area, so pixels stay sharp.
+## Size the window to the screen: the largest whole-number scale of 320x180
+## that fills at most 85% of the usable area (between 1x and 8x), so the
+## pixels stay sharp. A 1366x768 laptop gets 960x540; a 2560x1440 screen
+## gets 1920x1080. Tests keep the 1280x720 window.
 func _fit_window() -> void:
 	if not OS.has_feature("pc") or DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_WINDOWED:
+		return
+	var scene := get_tree().current_scene
+	if scene and scene.scene_file_path.begins_with("res://tests/"):
 		return
 	var window := get_window()
 	var usable := DisplayServer.screen_get_usable_rect(window.current_screen)
 	var title_bar := 40
-	var scale := mini(usable.size.x / 320, (usable.size.y - title_bar) / 180)
-	scale = clampi(scale, 1, 4)
+	var scale := mini(int(usable.size.x * 0.85 / 320), int((usable.size.y - title_bar) * 0.85 / 180))
+	scale = clampi(scale, 1, 8)
 	var wanted := Vector2i(320 * scale, 180 * scale)
-	if window.size.x > wanted.x or window.size.y > wanted.y:
+	if window.size != wanted:
 		window.size = wanted
 		window.position = usable.position + (usable.size - wanted) / 2 + Vector2i(0, title_bar / 2)
 
@@ -88,12 +92,14 @@ func _fit_window() -> void:
 ## Notice whether the keyboard or a controller is in use, for button hints.
 func _input(event: InputEvent) -> void:
 	if Controls.note_event(event):
+		Controls.update_pointer()
 		input_kind_changed.emit()
 	Controls.touchpad_click(event, get_viewport())
 
 
 func _process(_delta: float) -> void:
 	if Controls.touchpad_move(get_window()):
+		Controls.update_pointer()
 		input_kind_changed.emit()
 
 

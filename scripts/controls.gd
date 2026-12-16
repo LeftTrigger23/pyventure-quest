@@ -265,6 +265,11 @@ static func note_event(event: InputEvent) -> bool:
 		# A click sent by the touchpad (touchpad_click) is still the controller.
 		if Time.get_ticks_msec() - _touchpad_pressed_at > 300:
 			kind = "keyboard"
+	elif event is InputEventMouseMotion:
+		# Moving the mouse brings the pointer back; the touchpad's own pointer
+		# moves (touchpad_move) and tiny jitters don't count.
+		if event.relative.length() > 2.0 and Time.get_ticks_msec() - _touchpad_pressed_at > 300:
+			kind = "keyboard"
 	elif event is InputEventJoypadButton:
 		kind = kind_of_device(event.device)
 	elif event is InputEventJoypadMotion and absf(event.axis_value) > 0.5:
@@ -273,6 +278,14 @@ static func note_event(event: InputEvent) -> bool:
 		return false
 	last_kind = kind
 	return true
+
+
+## Hide the mouse pointer while a controller is in use (the touchpad too);
+## show it again for the keyboard and mouse.
+static func update_pointer() -> void:
+	var mode := Input.MOUSE_MODE_VISIBLE if last_kind == "keyboard" else Input.MOUSE_MODE_HIDDEN
+	if Input.mouse_mode != mode:
+		Input.mouse_mode = mode
 
 
 static func icon(kind: String, button: String) -> Texture2D:

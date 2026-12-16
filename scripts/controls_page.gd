@@ -124,6 +124,11 @@ func show_kind(kind: String) -> void:
 	_kind = kind
 	for i in _tabs.size():
 		_tabs[i].button_pressed = Controls.KINDS[i] == kind
+	# If a tab has the focus, move it to the selected one, so only one tab
+	# looks highlighted.
+	var focused := get_viewport().gui_get_focus_owner()
+	if focused in _tabs and focused != _tabs[Controls.KINDS.find(kind)]:
+		_tabs[Controls.KINDS.find(kind)].grab_focus()
 	_title.text = "Controls: " + Controls.KIND_TITLES[kind]
 	for child in _rows.get_children():
 		_rows.remove_child(child)

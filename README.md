@@ -64,6 +64,9 @@ Every stage ends with an optional test and has optional, harder topics:
 - **Game menu** (Esc, or **Menu** at the top right): Resume, **Save**,
   Settings, **Save and exit**. With autosave off and unsaved progress, it also
   offers **Exit without saving**.
+- **Closing the window** (or Cmd+Q) with autosave off and unsaved progress
+  asks first: **Save and quit**, **Quit without saving** or **Keep playing**,
+  even in the middle of a conversation. Closing again quits.
 
 ## Settings
 On the title screen, or in the game menu (Esc → Settings):
@@ -121,7 +124,8 @@ Or open Godot, choose **Import**, pick this folder's `project.godot`, and press 
 | Pointer | Mouse | | Touchpad: slide to move, press to click | |
 
 Keys can be changed in Settings → Controls. On-screen hints switch to the
-controller's button icons as soon as a controller is used.
+controller's button icons as soon as a controller is used, and the mouse
+pointer hides until the mouse or keyboard is used again.
 
 ## Automated tests
 Each test prints PASS/FAIL for every check, exits with code 1 if any fail, and

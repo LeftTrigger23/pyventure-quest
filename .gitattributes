@@ -1,0 +1,11 @@
+# Godot writes text files with LF line endings on every platform. Keep them
+# LF in Git too, so Windows checkouts don't show every .import file as changed.
+* text=auto eol=lf
+
+# Binary files: never touch their bytes.
+*.png binary
+*.ogg binary
+*.wav binary
+*.otf binary
+*.ttf binary
+*.zip binary

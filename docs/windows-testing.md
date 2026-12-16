@@ -7,7 +7,8 @@ whole run. Pull (`git pull`), import once, then:
    `controller` and `resolutions` in the hardest look. Note any FAIL lines and
    any `leaked` / `still in use` lines at exit (there should be none now).
    Move the mouse during one run: results shouldn't change.
-2. Rebuild the `.exe` (step 3) and check by hand, with the exported game:
+2. Rebuild the `.exe` (step 3), copy it to Documents (replacing the old
+   one), and check by hand with `Documents\PyventureQuest.exe`:
    - **Maximize** with the title bar button: the game fills the window
      (title screen, map, HUD, menus). Restore: it goes back.
    - **Settings → Controls:** moving onto a tab with the D-pad or arrows shows
@@ -31,7 +32,8 @@ whole run. Pull (`git pull`), import once, then:
      installed (the Godot zip once Godot is unpacked, the export templates
      `.tpz` once installed);
    - in the project: nothing tracked by Git. `build\` is ignored by Git;
-     keep `build\windows\PyventureQuest.exe` (the latest build).
+     keep `build\windows\PyventureQuest.exe` and `Documents\PyventureQuest.exe`
+     (the latest build).
    List what you removed and how much space it freed.
 
 Paste everything below the line into a new Claude Code session on the Windows
@@ -109,10 +111,17 @@ Install**) or from the official templates file for 4.8. Then:
 ```
 
 Check the file exists, its size (about 110 MB), and its Properties → Details
-(product name Pyventure Quest, version 0.5.0.0).
+(product name Pyventure Quest, version 0.5.0.0). Then copy it to the
+Documents folder, replacing any older copy, so it's easy to find and play:
+
+```powershell
+Copy-Item build/windows/PyventureQuest.exe ([Environment]::GetFolderPath("MyDocuments")) -Force
+```
+
+After every rebuild, copy it there again.
 
 **4. Play it by hand with me**
-Run `build\windows\PyventureQuest.exe` (or the game from source if the export
+Run `Documents\PyventureQuest.exe` (or the game from source if the export
 failed). Ask me to do each check and tell you what I see:
 1. SmartScreen: what it shows on first run.
 2. The window: does it fit the screen with the title bar and taskbar

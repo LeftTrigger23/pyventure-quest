@@ -136,8 +136,11 @@ Or open Godot, choose **Import**, pick this folder's `project.godot`, and press 
 | Sound on/off | M | View | Share (DS4) / Create (DualSense) | − | Game menu → Sound |
 | Pointer | Mouse | | Touchpad: slide to move, press to click | | |
 
-With a controller, menus show its A and B buttons at the bottom, and answers
-drop their 1, 2, 3 numbers. Maximized or full screen, the game fills the
+Conversation buttons show how to press them with what you're using: with the
+keyboard, answers are numbered 1, 2, 3 and Continue reads "Continue (Enter)";
+with the mouse, a mouse icon marks every answer and Continue; with a
+controller, its A button icon sits on the selected answer and on Continue,
+and menus show its A and B buttons at the bottom. Maximized or full screen, the game fills the
 screen; in a normal window it scales by whole numbers so pixels stay even.
 
 Keys can be changed in Settings → Controls. On-screen hints switch to the

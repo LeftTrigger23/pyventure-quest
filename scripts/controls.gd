@@ -133,6 +133,9 @@ static var kind_overrides := {}
 ## The kind of controller used last: "keyboard", "xbox", "ps4", "ps5",
 ## "switch" or "switch2".
 static var last_kind := "keyboard"
+## Within "keyboard": true when the mouse was used last, so hints can show
+## a click instead of a key.
+static var using_mouse := false
 ## The player's chosen keys (see DEFAULT_KEYS).
 static var keys := DEFAULT_KEYS.duplicate()
 ## Where each finger was on each touchpad last frame: {device: Vector2}.
@@ -333,29 +336,35 @@ static func kind_of_name(joy_name: String) -> String:
 	return "xbox"
 
 
-## Note which kind of controller the player is using. Returns true if it changed.
+## Note which kind of controller the player is using, and whether the mouse
+## or the keys were used last. Returns true if either changed.
 static func note_event(event: InputEvent) -> bool:
 	var kind := last_kind
+	var mouse := using_mouse
 	if ignore_real_mouse and (event is InputEventMouse) and event.device != TEST_DEVICE:
 		return false
 	if event is InputEventKey:
 		kind = "keyboard"
+		mouse = false
 	elif event is InputEventMouseButton:
 		# A click sent by the touchpad (touchpad_click) is still the controller.
 		if Time.get_ticks_msec() - _touchpad_pressed_at > 300:
 			kind = "keyboard"
+			mouse = true
 	elif event is InputEventMouseMotion:
 		# Moving the mouse brings the pointer back; the touchpad's own pointer
 		# moves (touchpad_move) and tiny jitters don't count.
 		if event.relative.length() > 2.0 and Time.get_ticks_msec() - _touchpad_pressed_at > 300:
 			kind = "keyboard"
+			mouse = true
 	elif event is InputEventJoypadButton:
 		kind = kind_of_device(event.device)
 	elif event is InputEventJoypadMotion and absf(event.axis_value) > 0.5:
 		kind = kind_of_device(event.device)
-	if kind == last_kind:
+	if kind == last_kind and mouse == using_mouse:
 		return false
 	last_kind = kind
+	using_mouse = mouse
 	return true
 
 

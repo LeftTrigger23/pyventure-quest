@@ -9,11 +9,13 @@ The LibGDX version stays as the reference. Trail Station lives on as the first
 area of Stage 2, where Ada asks you to relight the beacon.
 
 ## Platforms
-- **macOS:** playable now.
-- **Windows:** a build is made (64-bit, `PyventureQuest.exe`), but it hasn't
-  been tested on a real Windows PC yet.
-  [docs/windows-testing.md](docs/windows-testing.md) is a prompt for a
-  Claude Code session on a Windows PC to set it up and test it.
+- **macOS:** playable now (Apple Silicon and Intel).
+- **Windows:** playable now (64-bit, one `PyventureQuest.exe`), tested on a
+  Windows PC with Xbox, PlayStation-mode and Switch-mode controllers.
+  [docs/windows-testing.md](docs/windows-testing.md) is the prompt used for
+  that testing, by a Claude Code session on the PC.
+- **Download:** the latest Mac and Windows builds are on the
+  [Releases](https://github.com/LeftTrigger23/pyventure-quest/releases) page.
 - **Android and iOS:** coming soon. Export presets exist, but these builds are
   not tested yet.
 - **Controllers:** Xbox, DualShock 4 (PS4), DualSense (PS5), Switch Pro and

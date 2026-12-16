@@ -10,8 +10,58 @@ works and its file details are correct. Hand checks 1–7 and 9 were OK. Check 8
 warning didn't appear when the player closed the window. Two feature requests for
 both builds are at the end.
 
-Newest first: **Re-test 3** (`main` at `18a5c3c`), **Re-test 2** (`5d979b6`),
-**Re-test 1** (`ba9053b`), then the first run, each unchanged.
+Newest first: **Re-test 4** (`main` at `4d2397b`), **Re-test 3** (`18a5c3c`),
+**Re-test 2** (`5d979b6`), **Re-test 1** (`ba9053b`), then the first run, each
+unchanged.
+
+---
+
+## Re-test 4 — `main` at `4d2397b` (conversation button hints)
+
+I tested only the conversation hints, as `docs/windows-testing.md` asks. The
+import printed no errors or warnings. Tests ran with `--audio-driver Dummy` and
+a visible window.
+
+### Automated tests
+
+| Test | Result |
+|---|---|
+| controller | PASS |
+| controller, hardest look | PASS |
+
+No `leaked` or `still in use` lines at exit.
+
+**Screenshots** (hardest look):
+
+| Screenshot | What it shows |
+|---|---|
+| `01c_answers_controller.png` | Green A icon on the selected answer only, no numbers |
+| `01d_answers_keys.png` | "1  alpha", "2  beta", no icons |
+| `01e_answers_mouse.png` | A mouse icon on both answers, no numbers |
+
+Everything fits. One small thing in `01d` and `01e`: a thin white edge of
+something behind the dialogue box, probably the HUD's Talk button, shows under
+the box's bottom-right corner. The tester didn't report it in play.
+
+### Export
+
+The export exited with code 0 and printed no errors. `PyventureQuest.exe` is
+110,008,904 bytes, version 0.5.0.0, and it's copied to `Documents` (same hash).
+
+### Hand checks (`Documents\PyventureQuest.exe`)
+
+All checked at a page (Continue) and at a question:
+
+| Check | Result |
+|---|---|
+| Keyboard: `1  …`, `2  …`, "Continue (Enter)", no icons | OK |
+| Mouse: mouse icon on every answer and Continue, no numbers, clicking works | OK |
+| Xbox: A on Continue and on the selected answer only, moving with the D-pad, no numbers | OK |
+| Cyclone 2 in PS4 mode (Cross) and in Switch mode (A) | OK |
+| Switching input mid-question updates the hints at once | OK |
+| Largest text with OpenDyslexic: icons and text fit | OK |
+
+No new problems.
 
 ---
 

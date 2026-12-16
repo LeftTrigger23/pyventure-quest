@@ -101,7 +101,7 @@ On the title screen, or in the game menu (Esc → Settings):
 - A save from v0.1 moves into slot 1 automatically.
 
 ## Play on a Mac
-1. Download the **macOS zip** (for example PyventureQuest-v0.1-macOS.zip) from the
+1. Download the **macOS zip** (for example PyventureQuest-v0.5-macOS.zip) from the
    [latest release](https://github.com/LeftTrigger23/pyventure-quest/releases/latest).
 2. Double-click the zip to unzip it, and move **Pyventure Quest.app** to
    Applications if you like.
@@ -112,8 +112,28 @@ On the title screen, or in the game menu (Esc → Settings):
 
 After that, it opens normally. Works on Apple Silicon and Intel Macs.
 
+## Play on Windows
+1. Download the **Windows zip** (for example PyventureQuest-v0.5-Windows.zip)
+   from the [latest release](https://github.com/LeftTrigger23/pyventure-quest/releases/latest).
+2. Right-click the zip and choose **Extract All**. Keep `PyventureQuest.exe`
+   anywhere you like (Documents, for example); it's the whole game.
+3. Open `PyventureQuest.exe`. The game isn't code-signed, so Windows may warn
+   you the first time. If it says **"Windows protected your PC"**, click
+   **More info**, then **Run anyway**. If it shows **"Open File - Security
+   Warning"** instead, click **Run** (untick **Always ask before opening this
+   file** to stop it asking every time).
+
+Windows 10 or 11, 64-bit. Saves and settings are kept in
+`%APPDATA%\Godot\app_userdata\Pyventure Quest\`.
+
 ## Run from source (for developers)
-You need Godot 4.8 (`brew install --cask godot`).
+You need Git and Godot 4.8 (the standard build, not .NET):
+- **Mac:** `brew install --cask godot` (Git comes with Xcode's command line
+  tools, or `brew install git`).
+- **Windows:** `winget install Git.Git`, and download Godot 4.8 from
+  [godotengine.org](https://godotengine.org/download/windows/). Unzip it; the
+  `.exe` inside is Godot itself. Below, `godot` means that file's full path
+  (for example `& "$HOME\Godot\Godot_v4.8-stable_win64.exe"` in PowerShell).
 
 ```bash
 git clone https://github.com/LeftTrigger23/pyventure-quest.git
@@ -188,39 +208,42 @@ Screenshots go to
 
 ## Export
 `export_presets.cfg` has presets for macOS, Windows, and Android and iOS
-(coming soon). Builds go to `build/`, which git ignores. To build the Mac app:
+(coming soon). Builds go to `build/`, which git ignores. Either platform can
+build both games. Run these from the project folder (`pyventure-quest`).
+
+Once per Godot version, install the **export templates**: in Godot, open
+**Editor → Manage Export Templates → Download and Install**.
+
+Make the `build` folders first: `mkdir -p build/macos build/windows` on a
+Mac, or `mkdir build\macos, build\windows` in PowerShell. To build the Mac
+app (a zip holding `Pyventure Quest.app`):
 
 ```bash
-godot --headless --path ~/Projects/PyventureQuest --export-release macOS build/macos/PyventureQuest.zip
+godot --headless --path . --export-release macOS build/macos/PyventureQuest.zip
 ```
 
 To build the Windows game (one `.exe` with everything inside):
 
 ```bash
-godot --headless --path ~/Projects/PyventureQuest --export-release Windows build/windows/PyventureQuest.exe
+godot --headless --path . --export-release Windows build/windows/PyventureQuest.exe
 ```
 
-The Windows build isn't code-signed, so Windows may warn you when you open
-it. If it says **"Windows protected your PC"**, click **More info**, then
-**Run anyway**. If it shows **"Open File - Security Warning"** instead, click
-**Run** (untick **Always ask before opening this file** to stop it asking
-every time).
+The Windows build isn't code-signed, so Windows may warn you the first time
+it's opened; [Play on Windows](#play-on-windows) says what to click.
 
-Before the first export:
+Before the first Android or iOS export:
 
-1. **Export templates** (once per Godot version): in Godot, open
-   **Editor → Manage Export Templates → Download and Install**.
-2. **Android:** Godot is set to use JDK 17 and the Android SDK from Homebrew.
+1. **Android:** Godot is set to use JDK 17 and the Android SDK from Homebrew.
    You can check this in **Editor Settings → Export → Android**:
    - Java SDK Path: `/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home`
    - Android SDK Path: `/opt/homebrew/share/android-commandlinetools`
-3. **iOS (sideloading with a free Apple ID):** add your Apple ID in
+2. **iOS (sideloading with a free Apple ID):** add your Apple ID in
    **Xcode → Settings → Accounts**. In Godot's iOS preset, enter your Team ID
    under *App Store Team ID*. The preset exports an Xcode project ("export
    project only"): open it in Xcode, pick your iPhone, and press Run. Apps
    signed with a free account stop opening after 7 days; run again from Xcode
    to re-sign them.
-4. Use **Project → Export**, pick a preset, then **Export Project**.
+3. Use **Project → Export**, pick a preset, then **Export Project**.
 
 Signing keys and export credentials (`.godot/export_credentials.cfg`,
 keystores, `.p12`, provisioning profiles) are kept out of git by `.gitignore`.

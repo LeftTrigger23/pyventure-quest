@@ -14,6 +14,8 @@ extends CanvasLayer
 ## "correct", "hint" and optionally "code", "concept", "explanation", "example",
 ## and "plain": true for answers that are words rather than code.
 
+const MOUSE_ICON := preload("res://assets/controls/mouse.svg")
+
 signal closed
 signal _picked(value)
 
@@ -46,6 +48,8 @@ func _ready() -> void:
 	Game.text_size_changed.connect(_apply_text_size)
 	Game.display_changed.connect(_restyle)
 	Game.input_kind_changed.connect(_label_choices)
+	# Moving between answers only moves the icon: no need to re-fit the box.
+	get_viewport().gui_focus_changed.connect(func(_c): _label_choices(false))
 	_panel.hide()
 
 
@@ -217,17 +221,31 @@ func _ask(answers: Array, code_style := true) -> String:
 	return str(picked)
 
 
-## Number the answers (1, 2, 3 pick them on a keyboard). With a controller
-## the numbers would mean nothing, so they're left off.
-func _label_choices() -> void:
-	var numbered := Controls.last_kind == "keyboard"
+## Show how to press the box's buttons with what the player is using:
+## - keys: answers numbered 1, 2, 3 and "Continue (Enter)";
+## - mouse: a mouse icon on every answer and on Continue;
+## - controller: its A button icon on the selected answer and on Continue.
+func _label_choices(refit := true) -> void:
+	var kind := Controls.last_kind
+	var keys := kind == "keyboard" and not Controls.using_mouse
+	var mouse := kind == "keyboard" and Controls.using_mouse
+	var pad_icon := Controls.icon(kind, "a")
+	var focused := get_viewport().gui_get_focus_owner()
 	for i in _choices.get_child_count():
 		var button: Button = _choices.get_child(i)
 		if not button.has_meta("answer"):
 			continue
 		var answer: String = button.get_meta("answer")
-		button.text = ("%d  %s" % [i + 1, answer]) if numbered else answer
-	if is_open() and _choices.visible:
+		button.text = ("%d  %s" % [i + 1, answer]) if keys else answer
+		if mouse:
+			button.icon = MOUSE_ICON
+		elif pad_icon and button == focused:
+			button.icon = pad_icon
+		else:
+			button.icon = null
+	_continue_button.text = "Continue (Enter)" if keys else "Continue"
+	_continue_button.icon = MOUSE_ICON if mouse else pad_icon
+	if refit and is_open() and (_choices.visible or _continue_button.visible):
 		_fit.call_deferred()
 
 
@@ -302,6 +320,7 @@ func _build() -> void:
 	_continue_button.size_flags_horizontal = Control.SIZE_SHRINK_END
 	_continue_button.pressed.connect(func(): _picked.emit(""))
 	column.add_child(_continue_button)
+	_label_choices()
 
 
 ## Use the text size from Settings for everything in the box. Larger sizes
@@ -327,6 +346,9 @@ func _make_label(color: Color) -> Label:
 func _make_button(text: String, code: bool) -> Button:
 	var button := Button.new()
 	button.text = text
+	# Hint icons (controller button or mouse) at text height, sharp enough.
+	button.add_theme_constant_override("icon_max_width", 10)
+	button.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	button.custom_minimum_size = Vector2(0, 16)
 	button.add_theme_font_size_override("font_size", Game.font_size())
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL

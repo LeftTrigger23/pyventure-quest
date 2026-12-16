@@ -105,19 +105,28 @@ func _run() -> void:
 	await snap("01_hud_controller")
 	await pad_tap(JOY_BUTTON_A)
 	check("A talks", dialogue.is_open())
+	await wait(0.1)
+	check("Continue shows the A icon", dialogue._continue_button.text == "Continue" and dialogue._continue_button.icon == Controls.icon("xbox", "a"), dialogue._continue_button.text)
 	var first_page: String = dialogue._text.text
 	await pad_tap(JOY_BUTTON_A)
 	check("A continues", dialogue._text.text != first_page, dialogue._text.text)
 	var n := 0
+	var checked_answer_icons := false
 	while dialogue.is_open() and n < 40:
 		n += 1
 		if dialogue._choices.visible:
+			if not checked_answer_icons:
+				checked_answer_icons = true
+				await wait(0.1)
+				check("the selected answer shows the A icon, the others none", _answer_icons_follow_focus(), _answer_texts())
+				await snap("01c_answers_controller")
 			# Move to the right answer with the D-pad, then press A.
 			var want: String = dialogue.current_question["correct"]
 			var m := 0
 			while (get_viewport().gui_get_focus_owner() as Button).text.find(want) < 0 and m < 4:
 				m += 1
 				await pad_tap(JOY_BUTTON_DPAD_RIGHT if not dialogue._choices.vertical else JOY_BUTTON_DPAD_DOWN)
+				check("the A icon moves with the selection", _answer_icons_follow_focus(), _answer_texts())
 		await pad_tap(JOY_BUTTON_A)
 	check("finished Ram's lesson with only the controller", Game.is_done("computer"), n)
 
@@ -230,12 +239,79 @@ func _run() -> void:
 	Controls.kind_overrides = {}
 	Controls.bind_face_buttons()
 
+	# Dialogue hints for each way of playing, on one question.
+	await _check_dialogue_hints()
+
 	# Back to the keyboard.
 	await tap(KEY_LEFT)
 	check("keyboard hint again", main._menu_button.text == "Menu (Esc)", main._menu_button.text)
 	check("keyboard shows the pointer", Input.mouse_mode == Input.MOUSE_MODE_VISIBLE)
 	Game.delete_save(0)
 	finish()
+
+
+## The A icon is on the focused answer only.
+func _answer_icons_follow_focus() -> bool:
+	var focused := get_viewport().gui_get_focus_owner()
+	var pad_icon := Controls.icon(Controls.last_kind, "a")
+	for button in dialogue._choices.get_children():
+		if (button == focused) != (button.icon == pad_icon and pad_icon != null):
+			return false
+		if button.text.begins_with("1  ") or button.text.begins_with("2  "):
+			return false
+	return true
+
+
+func _answer_texts() -> Array:
+	return dialogue._choices.get_children().map(func(b): return [b.text, b.icon != null])
+
+
+func _check_dialogue_hints() -> void:
+	dialogue.begin("Tester")
+	dialogue.quiz({"question": "Pick one.", "choices": ["alpha", "beta"], "correct": "alpha", "hint": "", "plain": true})
+	await wait(0.3)
+	# Keys: numbers on the answers, no icons; Continue names its key.
+	await tap(KEY_SHIFT)
+	await wait(0.1)
+	var all_numbered := true
+	var no_icons := true
+	for i in dialogue._choices.get_child_count():
+		var b: Button = dialogue._choices.get_child(i)
+		all_numbered = all_numbered and b.text.begins_with("%d  " % (i + 1))
+		no_icons = no_icons and b.icon == null
+	check("keys: answers numbered, no icons", all_numbered and no_icons, _answer_texts())
+	check("keys: Continue (Enter)", dialogue._continue_button.text == "Continue (Enter)" and dialogue._continue_button.icon == null, dialogue._continue_button.text)
+	await snap("01d_answers_keys")
+	# Mouse: a mouse icon on every answer and on Continue, no numbers.
+	var motion := InputEventMouseMotion.new()
+	motion.device = Controls.TEST_DEVICE
+	motion.position = Vector2(100, 100)
+	motion.relative = Vector2(12, 0)
+	Input.parse_input_event(motion)
+	await wait(0.2)
+	var all_mouse := true
+	for b in dialogue._choices.get_children():
+		all_mouse = all_mouse and b.icon == dialogue.MOUSE_ICON and not b.text.begins_with("1  ")
+	check("mouse: a mouse icon on every answer", Controls.using_mouse and all_mouse, _answer_texts())
+	check("mouse: Continue has the mouse icon", dialogue._continue_button.icon == dialogue.MOUSE_ICON and dialogue._continue_button.text == "Continue")
+	await snap("01e_answers_mouse")
+	# Controller: back to the A icon on the selected answer.
+	await pad_tap(JOY_BUTTON_DPAD_DOWN if dialogue._choices.vertical else JOY_BUTTON_DPAD_RIGHT)
+	await wait(0.1)
+	check("controller again: A icon on the selected answer", _answer_icons_follow_focus(), _answer_texts())
+	# Answer and close.
+	var n := 0
+	while dialogue.is_open() and n < 10:
+		n += 1
+		if dialogue._choices.visible and dialogue._choices.get_child_count() > 0:
+			(dialogue._choices.get_child(0) as Button).pressed.emit()
+		else:
+			dialogue._continue_button.pressed.emit()
+		await wait(0.2)
+		if not dialogue._choices.visible and not dialogue._continue_button.visible:
+			break
+	dialogue.end()
+	await wait(0.2)
 
 
 func _find_page():

@@ -3,23 +3,28 @@
 **Re-testing after an update?** Test only what changed; don't repeat the
 whole run. Pull (`git pull`), import once, then:
 
-1. Run only `controller` and `settings`. Run `settings` once with the real
-   mouse moving over the window, as in re-test 2: it should pass now (R9).
+1. Run only `controller` (window visible), once normally and once in the
+   hardest look. It now checks the conversation hints for keys, mouse and
+   controller. Look at `controller\01c_answers_controller.png`,
+   `01d_answers_keys.png` and `01e_answers_mouse.png`.
 2. Rebuild the `.exe` (step 3), copy it to Documents (replacing the old
-   one), and check by hand with `Documents\PyventureQuest.exe`:
-   - **R7:** in real play with a controller (Xbox, and the Cyclone 2 in PS4
-     and Switch mode), the top-right Menu button shows "Menu" with the
-     controller's Start/Options/+ icon. The Talk button next to someone shows
-     its A/Cross icon. If the button is still missing, say exactly when (from
-     the title screen, after loading, after closing the menu, after a
-     conversation) and take a screenshot.
-   - **R8:** the Switch Pro tab's note now reads "A and B work by their printed
-     letters." Check that's true on the Cyclone 2 in Switch mode.
-3. Add a short "Re-test 3" section to the report with only these results.
-4. Clean up as before (ask first): the `screenshots` and test save folders in
-   `%APPDATA%\Godot\app_userdata\Pyventure Quest\`, and any throwaway
-   probe projects. Keep `save_1.json` to `save_3.json`, `settings.cfg`,
-   `build\windows\PyventureQuest.exe` and `Documents\PyventureQuest.exe`.
+   one), and check **conversation buttons** by hand with
+   `Documents\PyventureQuest.exe`. Talk to someone with a lesson and, at a
+   page and at a question:
+   - **Keyboard** (press any key): answers read `1  …`, `2  …`; the button
+     at the bottom reads "Continue (Enter)"; no icons.
+   - **Mouse** (move it): every answer and Continue show a small mouse icon;
+     no numbers. Clicking still works.
+   - **Xbox controller:** Continue shows the A icon; only the selected answer
+     shows the A icon, and it moves with the D-pad; no numbers.
+   - **Cyclone 2 in PS4 mode** (Cross icon) and **in Switch mode** (A icon),
+     the same as Xbox.
+   - Switching between them mid-question updates the hints at once.
+   - Text size Largest with OpenDyslexic: the icons and text still fit.
+3. Add a short "Re-test 4" section to the report with only these results
+   and screenshots of anything wrong.
+4. Clean up as before (ask first). Keep the saves, `settings.cfg` and both
+   copies of the exe.
 
 Paste everything below the line into a new Claude Code session on the Windows
 PC. It assumes the PC has nothing set up yet except the Claude desktop app.

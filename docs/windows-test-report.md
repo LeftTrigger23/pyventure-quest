@@ -10,12 +10,106 @@ works and its file details are correct. Hand checks 1–7 and 9 were OK. Check 8
 warning didn't appear when the player closed the window. Two feature requests for
 both builds are at the end.
 
-The **re-test after the fixes** (`main` at `ba9053b`) is the next section. The
-first test run follows it, unchanged.
+Newest first: **Re-test 2** (`main` at `5d979b6`), then **Re-test 1** (`ba9053b`),
+then the first run, each unchanged.
 
 ---
 
-## Re-test after the fixes — `main` at `ba9053b`
+## Re-test 2 — `main` at `5d979b6`
+
+I tested only what changed, as `docs/windows-testing.md` asks. Tests ran with
+`--audio-driver Dummy`, so there was no sound.
+
+### Automated tests
+
+| Test | Result |
+|---|---|
+| controller | PASS |
+| settings | PASS |
+| resolutions | PASS |
+| controller, hardest look | PASS |
+| resolutions, hardest look | PASS |
+| controller, with the real mouse moving over the window | PASS |
+| settings, with the real mouse moving over the window | **FAIL, 3 out of 3 times** (it passes with the mouse still) |
+
+- **The leak messages at exit are fixed.** No `leaked` or `still in use` lines
+  appeared in any run.
+- **With the mouse moving, one check fails:**
+  ```
+  FAIL  Window button moves to the next choice  Window: Fit screen
+  RESULT: FAIL (1 failures)
+  ```
+  The mouse was moved by a script, `SetCursorPos`, every 150 ms over the test window.
+  `Controls.ignore_real_mouse` (`controls.gd:337`) only stops the real mouse
+  from switching the hints. The GUI still gets the real mouse movement, so the
+  test's simulated press and release on the Window button (`helpers.gd:91`,
+  `settings.gd:187`) no longer land on the same button.
+- **The `resolutions` screenshots show no real save names.** The title shows New
+  game and a greyed-out Load game, and Quit now fits.
+
+### Export
+
+The export exited with code 0 and printed no errors.
+
+| | |
+|---|---|
+| `PyventureQuest.exe` | **110,008,088 bytes**, version 0.5.0.0 |
+| Copied to `Documents\PyventureQuest.exe` | Yes, identical (same hash). Documents is redirected to OneDrive on this PC, so the file syncs there. |
+
+### Hand checks (`Documents\PyventureQuest.exe`)
+
+| Check | Result |
+|---|---|
+| Maximize with the title bar button: the title screen, map, HUD and menus fill the window, and Restore goes back | OK (R1 fixed) |
+| Settings → Controls: moving onto a tab shows its page; six tabs | OK (R2 fixed) |
+| Xbox: answers without 1/2/3, A Choose / B Back icons in the game menu, title menus and quit box; the keyboard brings the numbers back | OK (R3 and R4 fixed) |
+| Cyclone 2 in **PS4 mode**: icons, Cross and Circle, Options and Share, touchpad pointer and click, Controls tab | OK. The HUD Menu button is missing here too (R7) |
+| Cyclone 2 in **Switch mode**: Godot's name, the game's kind, buttons | Works, but the guide is wrong for this pad (see R8) |
+| **HUD Menu button with a controller** | **Problem** (see R7) |
+
+**What Godot reports for the GameSir Cyclone 2** (one pad, USB, in two modes):
+
+```
+PS4 mode:    name=PS4 Controller                  kind=ps4     vendor=1356 (0x054C) product=2508 (0x09CC)
+Switch mode: name=Nintendo Switch Pro Controller  kind=switch  vendor=1406 (0x057E) product=8201 (0x2009)
+```
+
+**Switch mode, button by button** (from a throwaway probe that calls `Controls.setup()`, run three times):
+
+```
+labelled A -> BUTTON index=1 (Godot B/right)  confirm=true  cancel=false
+labelled B -> BUTTON index=0 (Godot A/bottom) confirm=false cancel=true
+```
+
+So the controls follow the printed letters: A confirms and B goes back, correctly.
+
+### Requests for the Mac session
+
+- **R7. The HUD's top-right Menu button disappears with a controller.** In real
+  play with a controller, the top-right Menu button isn't shown at all. With
+  keyboard and mouse it shows "Menu (Esc)". It's missing with **every
+  controller tried**: Xbox, and the Cyclone 2 in PS4 and Switch mode.
+  `main.gd:228-235` should
+  turn it into "Menu" with the controller's Start icon, and `tests/controller.gd:72`
+  passes, so the button is lost somewhere the test doesn't reach. One guess: an
+  icon or text that sizes the button to zero, or the button being hidden.
+- **R8. The Switch Pro guide doesn't match pads with Xbox-style labels.** The
+  Switch Pro tab, its picture and the note "A is on the right, as on the Switch."
+  are right for a real Nintendo controller. Third-party pads in Switch mode,
+  such as the GameSir Cyclone 2, report themselves as a Switch Pro Controller
+  (0x057E/0x2009) but have **A at the bottom and B on the right**. The buttons
+  work by their letters, but the picture and note show A in the wrong place, so
+  the tester thought A and B were swapped. The game can't tell such a pad from a
+  real one by name or IDs. Possible fixes: describe the buttons by letter only
+  (no "on the right"), or add a setting to choose the button layout picture.
+- **R9. Make the `settings` test survive a moving mouse.** See the FAIL above.
+  For example, send the test's clicks with `pressed`/`released` at the same
+  position while ignoring real `InputEventMouseMotion` in the GUI, or press the
+  button with `pressed.emit()` for this check.
+
+---
+
+## Re-test 1 — after the fixes, `main` at `ba9053b`
 
 Same PC, same Godot. I pulled 5 commits: `9bc4ae5`, `2c84278`, `eeee1bc`,
 `c398194` and `ba9053b`. The new `.gitattributes` works: after the import,

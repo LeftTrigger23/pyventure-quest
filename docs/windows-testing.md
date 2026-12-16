@@ -1,30 +1,32 @@
 # Windows test prompt
 
 **Re-testing after an update?** Test only what changed; don't repeat the
-whole run. Pull (`git pull`), import once, then:
+whole run. This time: **the v0.5 release download and SmartScreen.** No
+tests, no build. Pull (`git pull`) only to get these instructions.
 
-1. Run only `controller` (window visible), once normally and once in the
-   hardest look. It now checks the conversation hints for keys, mouse and
-   controller. Look at `controller\01c_answers_controller.png`,
-   `01d_answers_keys.png` and `01e_answers_mouse.png`.
-2. Rebuild the `.exe` (step 3), copy it to Documents (replacing the old
-   one), and check **conversation buttons** by hand with
-   `Documents\PyventureQuest.exe`. Talk to someone with a lesson and, at a
-   page and at a question:
-   - **Keyboard** (press any key): answers read `1  …`, `2  …`; the button
-     at the bottom reads "Continue (Enter)"; no icons.
-   - **Mouse** (move it): every answer and Continue show a small mouse icon;
-     no numbers. Clicking still works.
-   - **Xbox controller:** Continue shows the A icon; only the selected answer
-     shows the A icon, and it moves with the D-pad; no numbers.
-   - **Cyclone 2 in PS4 mode** (Cross icon) and **in Switch mode** (A icon),
-     the same as Xbox.
-   - Switching between them mid-question updates the hints at once.
-   - Text size Largest with OpenDyslexic: the icons and text still fit.
-3. Add a short "Re-test 4" section to the report with only these results
-   and screenshots of anything wrong.
-4. Clean up as before (ask first). Keep the saves, `settings.cfg` and both
-   copies of the exe.
+1. Ask me before downloading. Then, in a browser (not Git, not `curl`: only a
+   browser download gets the "came from the internet" mark SmartScreen
+   checks), download `PyventureQuest-v0.5-Windows.zip` (about 43 MB) from
+   https://github.com/LeftTrigger23/pyventure-quest/releases/tag/v0.5
+2. Check its SHA-256 matches the one in the release notes:
+   `Get-FileHash .\PyventureQuest-v0.5-Windows.zip`. Check it carries the
+   internet mark: `Get-Content .\PyventureQuest-v0.5-Windows.zip -Stream Zone.Identifier`
+   should show `ZoneId=3`.
+3. Right-click the zip → **Extract All** into a new folder in Downloads.
+   Don't unblock it.
+4. I open `PyventureQuest.exe` by double-clicking it. Record exactly what
+   happens, with a screenshot of each window:
+   - Does SmartScreen ("Windows protected your PC") appear?
+   - Does **More info** show "Unknown publisher" and the app name?
+   - After **Run anyway**, does the game start (title screen, music)?
+   - Open it a second time: does the warning come back or not?
+   - Anything from Defender or another antivirus.
+5. Check the release notes' Windows install steps match what you saw. If the
+   wording differs (button names, extra steps), quote the real wording.
+6. Add a short "Release check (v0.5)" section to the report and push it.
+7. Clean up, asking first: delete the downloaded zip and the extracted
+   folder. Keep `Documents\PyventureQuest.exe`, the saves and
+   `settings.cfg`. Don't change any SmartScreen or Defender setting.
 
 Paste everything below the line into a new Claude Code session on the Windows
 PC. It assumes the PC has nothing set up yet except the Claude desktop app.

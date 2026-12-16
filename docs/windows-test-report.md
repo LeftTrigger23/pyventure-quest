@@ -10,9 +10,85 @@ works and its file details are correct. Hand checks 1–7 and 9 were OK. Check 8
 warning didn't appear when the player closed the window. Two feature requests for
 both builds are at the end.
 
-Newest first: **Re-test 4** (`main` at `4d2397b`), **Re-test 3** (`18a5c3c`),
-**Re-test 2** (`5d979b6`), **Re-test 1** (`ba9053b`), then the first run, each
-unchanged.
+Newest first: **Release check (v0.5)**, **Re-test 4** (`main` at `4d2397b`),
+**Re-test 3** (`18a5c3c`), **Re-test 2** (`5d979b6`), **Re-test 1** (`ba9053b`),
+then the first run, each unchanged.
+
+---
+
+## Release check (v0.5)
+
+I checked the published `PyventureQuest-v0.5-Windows.zip` from the
+[v0.5 release](https://github.com/LeftTrigger23/pyventure-quest/releases/tag/v0.5)
+as a player would get it, as `docs/windows-testing.md` (`main` at `8202b76`) asks.
+
+### Download
+
+| | |
+|---|---|
+| Browser | **Google Chrome**, saved to Downloads |
+| Size | 42,954,252 bytes |
+| SHA-256 | `f550d1e99998f4d1002264ec56936027e6f133bb5640a45579d0fbe95fe68f07`, **matches** the release notes |
+| Internet mark (`Zone.Identifier`) | **Missing.** The file had no `Zone.Identifier` stream at all |
+
+**Finding: Chrome didn't add the internet mark on this PC.** Windows'
+attachment policy (`SaveZoneInformation`) isn't set, and the only Chrome
+policies on the PC are about AI features, so nothing obvious explains it.
+Without the mark, Windows shows no warning at all when the game is opened.
+To test the warning anyway, I wrote the mark onto the zip by hand, the
+same `ZoneId=3` record a browser writes (with the release's `HostUrl` and
+`ReferrerUrl`). The SHA-256 stayed the same.
+
+### Extract
+
+I used right-click → **Extract All** with the suggested folder. The mark carried over:
+`PyventureQuest.exe` has `ZoneId=3`, 110,008,904 bytes, version 0.5.0.0, the
+game's own icon, and **NotSigned** (Authenticode).
+
+### Opening `PyventureQuest.exe`
+
+**SmartScreen's "Check apps and files" is off on this PC**
+(`HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\SmartScreenEnabled = Off`;
+read only, not changed). So instead of the blue "Windows protected your PC"
+window, Windows showed the older Attachment Manager warning:
+
+> **Open File - Security Warning**
+> The publisher could not be verified. Are you sure you want to run this software?
+> Name: …\PyventureQuest-v0.5-Windows\PyventureQuest.exe
+> Publisher: **Unknown Publisher**  · Type: Application
+> Buttons: **Run** / **Cancel**, and a ticked checkbox "Always ask before opening this file"
+> Footer: "This file does not have a valid digital signature that verifies its publisher. You should only run software from publishers you trust."
+
+| Step | Result |
+|---|---|
+| First double-click | The warning above |
+| **Run** | The game starts normally (title screen and music) |
+| Second double-click | **The warning comes back.** "Always ask before opening this file" was still ticked |
+| Defender / antivirus | Nothing shown. No Defender detections in the last two hours |
+
+The blue SmartScreen window ("More info" → "Run anyway") couldn't be checked on
+this PC without turning SmartScreen on, which the rules say not to do.
+
+### Release notes vs what happened
+
+The notes say: "The first time, Windows SmartScreen may say it protected your PC,
+because the game isn't signed. Click **More info**, then **Run anyway**."
+
+- **Correct for most players:** SmartScreen is on by default in Windows 10 and 11.
+- **This PC showed a different box:** "Open File - Security Warning", with the
+  button **Run** (no "More info" or "Run anyway").
+- **The warning can come back on every launch** while "Always ask before
+  opening this file" is ticked. Unticking it before clicking Run stops it.
+- **A download that isn't marked** (as Chrome produced here) shows no warning
+  at all.
+
+**Suggested wording for the notes:**
+
+> 2. Open **PyventureQuest.exe**. Windows may warn you because the game isn't
+>    signed. If it says **"Windows protected your PC"**, click **More info**,
+>    then **Run anyway**. If it shows **"Open File - Security Warning"** instead,
+>    click **Run** (untick **Always ask before opening this file** to stop it
+>    asking every time).
 
 ---
 

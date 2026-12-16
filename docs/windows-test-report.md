@@ -10,8 +10,50 @@ works and its file details are correct. Hand checks 1–7 and 9 were OK. Check 8
 warning didn't appear when the player closed the window. Two feature requests for
 both builds are at the end.
 
-Newest first: **Re-test 2** (`main` at `5d979b6`), then **Re-test 1** (`ba9053b`),
-then the first run, each unchanged.
+Newest first: **Re-test 3** (`main` at `18a5c3c`), **Re-test 2** (`5d979b6`),
+**Re-test 1** (`ba9053b`), then the first run, each unchanged.
+
+---
+
+## Re-test 3 — `main` at `18a5c3c`
+
+I tested only R7–R9, as `docs/windows-testing.md` asks. Tests ran with
+`--audio-driver Dummy` and the game window minimized, except where noted.
+
+### Automated tests
+
+| Test | Result |
+|---|---|
+| controller (minimized) | PASS, including the new check that the Menu button shows with a controller |
+| settings, window visible, real mouse moving over it | **PASS**, so R9 is fixed |
+| settings (minimized) | 2 FAILs, caused by minimizing, not a bug (see below) |
+
+```
+FAIL  pointer moved over Resume  [(0.0, 0.0), [P: (360.0, 156.0), S: (560.0, 76.0)]]
+FAIL  touchpad press clicks Resume  
+RESULT: FAIL (2 failures)
+```
+
+These checks move the real pointer with `Input.warp_mouse`, which can't put it
+over a minimized window. They pass with the window visible, so run `settings`
+visible. The screenshots of minimized runs come out normally.
+`controller\01b_menu_button_controller.png` shows the top-right **Menu** button
+with the Xbox Menu icon, and `02_controls_switch.png` shows the new note. The
+import and the runs printed no `leaked` or `still in use` lines.
+
+### Export
+
+The export exited with code 0 and printed no errors. `PyventureQuest.exe` is
+110,008,104 bytes, version 0.5.0.0, and it's copied to `Documents` (same hash).
+
+### Hand checks (`Documents\PyventureQuest.exe`)
+
+| Check | Result |
+|---|---|
+| **R7:** top-right Menu button with a controller (Xbox, and the Cyclone 2 in PS4 and Switch mode), and the Talk button's A/Cross icon | **OK, fixed** |
+| **R8:** the Switch Pro tab says "A and B work by their printed letters.", and it's true on the Cyclone 2 in Switch mode | **OK, fixed** |
+
+No new problems.
 
 ---
 

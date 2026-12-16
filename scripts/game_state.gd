@@ -64,7 +64,25 @@ func _ready() -> void:
 	Controls.load_keys(config)
 	Controls.setup()
 	Look.apply(get_tree().root)
+	_fit_window.call_deferred()
 	_move_old_save()
+
+
+## Make sure the window fits on small screens (a 1366x768 laptop can't show
+## 1280x720 plus a title bar and taskbar): use the largest whole-number scale
+## of 320x180 that fits the usable screen area, so pixels stay sharp.
+func _fit_window() -> void:
+	if not OS.has_feature("pc") or DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_WINDOWED:
+		return
+	var window := get_window()
+	var usable := DisplayServer.screen_get_usable_rect(window.current_screen)
+	var title_bar := 40
+	var scale := mini(usable.size.x / 320, (usable.size.y - title_bar) / 180)
+	scale = clampi(scale, 1, 4)
+	var wanted := Vector2i(320 * scale, 180 * scale)
+	if window.size.x > wanted.x or window.size.y > wanted.y:
+		window.size = wanted
+		window.position = usable.position + (usable.size - wanted) / 2 + Vector2i(0, title_bar / 2)
 
 
 ## Notice whether the keyboard or a controller is in use, for button hints.
